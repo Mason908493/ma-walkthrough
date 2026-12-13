@@ -1,0 +1,1677 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Job Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one column phone form. Navy top bar, scrolling room bar at the bottom, cards on a tinted ground.
+   Silver Sand: silver ground, deep navy bars, sand tan accents. */
+:root{
+  --ground:#E3E7EC; --ground2:#CDD4DC; --surface:#F6F8FA; --field:#FFFFFF; --field2:#FFFFFF;
+  --ink:#17212E; --muted:#556171; --line:#B7C0CC; --ph:#8A95A3; --calc:#D5DBE3; --soft:rgba(29,58,95,.10);
+  --accent:#1D3A5F; --on-accent:#F3F8FE; --btn:#D8B878; --on-btn:#1A2433; --btnbd:transparent; --danger:#B0352A;
+  --bar:#14263F; --barbg:var(--bar); --on-bar:#EEF2F7; --on-bar2:#A7B3C2; --cur:#D8B878; --topbd:3px solid #D8B878; --tabbd:none;
+  --r:10px; --r2:8px; --shadow:0 1px 2px rgba(18,35,58,.08),0 10px 20px -14px rgba(18,35,58,.45);
+  --f-head:'Archivo Narrow','Arial Narrow',system-ui,sans-serif;
+  --f-body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --hcase:uppercase; --htrack:.06em; --h1:34px; --ttl:24px; --h3:21px; --hrow:22px; --btnsz:19px; --tabsz:17px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:400 16px/1.4 var(--f-body);margin:0;padding:0;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin-inline:auto;padding-inline:16px}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--barbg);color:var(--on-bar);border-bottom:var(--topbd)}
+.topin{display:flex;align-items:center;gap:10px;min-height:60px;padding-block:8px}
+.iconbtn{flex:none;width:44px;height:44px;border:0;background:var(--cur);color:var(--bar);border-radius:var(--r2);font:700 28px/1 var(--f-head);display:grid;place-items:center;padding:0 0 3px}
+.ttl{flex:1;min-width:0}
+.ttl #t1{font:700 var(--ttl)/1.1 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl #t2{font-size:13px;color:var(--on-bar2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save{flex:none;font-size:12px;font-weight:600;color:var(--on-bar2);text-align:right;max-width:84px;line-height:1.2}
+
+main{padding-block:8px 110px}
+.hero h1{font:700 var(--h1)/1.05 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);margin:18px 0 6px;text-wrap:balance}
+.hero p{margin:0 0 16px;color:var(--muted);max-width:44ch}
+
+/* sections + fields */
+.sec{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 14px 4px;margin-block:14px}
+.sec h3{font:700 var(--h3)/1.1 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);margin:0 0 14px;padding-bottom:9px;border-bottom:1.5px solid var(--line)}
+.sec h4{font:700 15px/1.2 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);color:var(--accent);margin:14px 0 6px}
+.f{margin-bottom:16px}
+.f.sub{margin-left:6px;padding-left:12px;border-left:2px solid var(--line)}
+.lab{display:block;font-weight:600;font-size:14px;color:var(--muted);margin-bottom:6px;letter-spacing:.01em}
+.hint{display:block;margin-top:5px;font-size:13px;color:var(--muted)}
+.in{display:flex;align-items:center;background:var(--field);border:1.5px solid var(--line);border-radius:var(--r2)}
+.in:focus-within,select:focus,textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
+.in input{flex:1;min-width:0;height:50px;padding:0 12px;border:0;background:transparent;font-size:18px;font-variant-numeric:tabular-nums}
+.in input:focus{outline:none}
+.in input::placeholder{color:var(--ph);opacity:1}
+.in em{font-style:normal;color:var(--muted);font-size:14px;padding-right:12px;white-space:nowrap}
+select,textarea{width:100%;background:var(--field);border:1.5px solid var(--line);border-radius:var(--r2);font-size:17px;padding:0 12px}
+select{height:50px}
+textarea{padding:10px 12px;min-height:84px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;min-height:48px;padding:0 14px;border:1.5px solid var(--line);background:var(--field);border-radius:var(--r2);font-weight:600;font-size:16px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.calc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 12px;background:var(--calc);border-radius:var(--r2)}
+.calc .lab{margin:0}
+.calc strong{font:700 22px/1 var(--f-head);letter-spacing:.02em;font-variant-numeric:tabular-nums;text-align:right}
+
+/* repeating rows */
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;background:var(--field);border:1.5px solid var(--line);border-radius:var(--r2);padding:10px;margin-bottom:10px}
+.row .rhead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.row .rhead b{font:700 16px var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);color:var(--muted)}
+.rdel{border:0;background:transparent;color:var(--danger);font-weight:600;min-height:36px;padding:0 6px}
+.row .in{background:var(--field2)}
+.row select{background:var(--field2)}
+.row .in,.row select{height:52px}
+.add{width:100%;min-height:48px;border:2px dashed var(--accent);color:var(--accent);background:transparent;border-radius:var(--r2);font-weight:700;font-size:16px}
+
+/* compact grid + checkboxes */
+.sec.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:10px}
+.sec.g>*{grid-column:1/-1}
+.f.sub[style]{margin-left:0;padding-left:0;border-left:0}
+.fchk{align-self:end}
+.chk{display:flex;align-items:center;gap:8px;min-height:50px;font-size:13px;font-weight:600;color:var(--muted);line-height:1.2}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--accent);margin:0}
+.row .rfull{grid-column:1/-1}
+.row .rhead small.rlink{font-size:13px;color:var(--muted);font-weight:600;margin-right:auto;margin-left:8px}
+.row>label{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.upl{margin-top:12px}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 20px;border-radius:var(--r2);border:2px solid var(--btnbd);background:var(--btn);color:var(--on-btn);font:700 var(--btnsz)/1 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);margin-top:12px}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.foot{margin-top:8px;padding-bottom:8px}
+
+/* lists */
+.jlist,.rlist{display:grid;gap:10px;margin-top:18px}
+.jcard{display:flex;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.jopen{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:14px}
+.jopen b{display:block;font:700 var(--hrow)/1.15 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);overflow:hidden;text-overflow:ellipsis}
+.jopen span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.jdel{flex:none;border:0;border-left:1.5px solid var(--line);background:transparent;color:var(--danger);font-weight:600;font-size:13px;width:84px;padding:0 6px}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:0 16px;min-height:64px}
+.rrow b{display:block;font:700 var(--hrow)/1.1 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase)}
+.rrow small{color:var(--muted);font-size:14px}
+.rrow i{font:700 30px/1 var(--f-head);font-style:normal;color:var(--accent)}
+.rr{display:flex;align-items:center;gap:10px;flex:none}
+.pill{font-size:12px;font-weight:700;line-height:1;padding:5px 9px;border-radius:99px;background:var(--soft);color:var(--accent);white-space:nowrap}
+.pill.off{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:14px}
+.presets button{min-height:48px;border:1.5px solid var(--accent);color:var(--accent);background:var(--field);border-radius:var(--r2);font-weight:700}
+.empty{color:var(--muted);margin-top:22px}
+.note{color:var(--muted);font-size:14px;margin:10px 0 12px}
+
+/* summary */
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px 12px;margin:0 0 6px}
+dt{font-weight:600;color:var(--muted);font-size:14px}
+dd{margin:0;font-variant-numeric:tabular-nums;white-space:pre-line;overflow-wrap:anywhere}
+.sec.mat{border-color:var(--accent);border-width:2px}
+
+/* bottom bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--barbg);border-top:var(--tabbd);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabsin{display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabsin::-webkit-scrollbar{display:none}
+.tabs .tabsin{max-width:none;margin:0;padding-inline:8px;cursor:grab;user-select:none;-webkit-user-select:none}
+.tabs .tabsin.drag{cursor:grabbing}
+.tabs button{flex:none;min-height:60px;min-width:76px;max-width:170px;padding:0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:var(--on-bar);font:700 var(--tabsz)/1 var(--f-head);letter-spacing:var(--htrack);text-transform:var(--hcase);border-top:4px solid transparent}
+.tabs button.tabadd{background:var(--soft)}
+.tabs button[aria-current="true"]{color:var(--cur);border-top-color:var(--cur)}
+.tabs button:focus-visible{outline-color:var(--cur)}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;max-width:420px;margin-inline:auto;background:var(--bar);color:var(--on-bar);border:1px solid var(--line);padding:12px 16px;border-radius:var(--r2);font-weight:600;text-align:center;box-shadow:var(--shadow)}
+@media (prefers-reduced-motion:no-preference){.seg button{transition:background .12s,border-color .12s}}
+</style>
+
+<header class="top"><div class="wrap topin">
+  <button id="back" class="iconbtn" type="button" aria-label="Back" hidden>&#8249;</button>
+  <div class="ttl"><div id="t1">Job Walkthrough</div><div id="t2"></div></div>
+  <div id="save" class="save" aria-live="polite"></div>
+</div></header>
+
+<main class="wrap">
+  <section id="v-jobs"></section>
+  <section id="v-job" hidden></section>
+  <section id="v-rooms" hidden></section>
+  <section id="v-room" hidden></section>
+  <section id="v-house" hidden></section>
+  <section id="v-sum" hidden></section>
+</main>
+
+<nav class="tabs" id="tabs" hidden aria-label="Job sections"><div class="wrap tabsin" id="tabsin"></div></nav>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var n=function(v){var x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:0};
+var fmt=function(x,d){d=d==null?1:d;var p=Math.pow(10,d);return (Math.round(x*p)/p).toLocaleString('en-US',{maximumFractionDigits:d})};
+var uid=function(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4)};
+var clone=function(o){return JSON.parse(JSON.stringify(o))};
+
+var LS={
+  get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del:function(k){try{localStorage.removeItem(k)}catch(e){}},
+  keys:function(){try{return Object.keys(localStorage)}catch(e){return []}}
+};
+function answered(r){
+  var c=0,f=r.f||{};
+  Object.keys(f).forEach(function(k){
+    if(k==='finish'||k==='btype') return;
+    var v=f[k];
+    if(Array.isArray(v)?v.length:(v!==''&&v!=null)) c++;
+  });
+  return c;
+}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDate(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}catch(e){return iso}}
+
+/* ---------- field + section schema ---------- */
+var F={
+  num:function(k,l,o){return Object.assign({t:'num',k:k,l:l},o)},
+  txt:function(k,l,o){return Object.assign({t:'txt',k:k,l:l},o)},
+  area:function(k,l,o){return Object.assign({t:'area',k:k,l:l},o)},
+  date:function(k,l,o){return Object.assign({t:'date',k:k,l:l},o)},
+  sel:function(k,l,opts,o){return Object.assign({t:'sel',k:k,l:l,opts:opts},o)},
+  seg:function(k,l,opts,o){return Object.assign({t:'seg',k:k,l:l,opts:opts},o)},
+  multi:function(k,l,opts,o){return Object.assign({t:'multi',k:k,l:l,opts:opts},o)},
+  rows:function(k,l,cols,o){return Object.assign({t:'rows',k:k,l:l,cols:cols},o)},
+  calc:function(k,l,fn,o){return Object.assign({t:'calc',k:k,l:l,fn:fn},o)},
+  chk:function(k,l,o){return Object.assign({t:'chk',k:k,l:l},o)}
+};
+var C={
+  num:function(k,l,unit){return {k:k,l:l,t:'num',unit:unit}},
+  sel:function(k,l,opts){return {k:k,l:l,t:'sel',opts:opts}},
+  txt:function(k,l,full,ph){return {k:k,l:l,t:'txt',full:full,ph:ph}}
+};
+var YN=[['no','No'],['yes','Yes']];
+var doorHW=['Passage','Privacy (lockable)','Exterior handle + deadbolt','None'];
+var DOORSTYLES=['Six panel','Three panel','Flat','Other'];
+var DOORTYPES=['Interior pre-hung','Interior slab only','Bifold closet','Closet slider 48"','Closet slider 60"','Pocket','Front door','Exterior 32" with blinds','Garage entry door (pre-hung)','Exterior (other)','Sliding glass 60"','Other'];
+var EXTDOORS=['Front door','Exterior 32" with blinds','Garage entry door (pre-hung)','Exterior (other)'];
+var CLOSETDOORS=['Bifold closet','Closet slider 48"','Closet slider 60"'];
+var CASELF={'Interior pre-hung':34,'Pocket':34,'Front door':17,'Exterior 32" with blinds':17,'Garage entry door (pre-hung)':17,'Exterior (other)':17,'Sliding glass 60"':17,'Bifold closet':17,'Closet slider 48"':17,'Closet slider 60"':17,'Other':17};
+var WINTYPES=['Single hung','Double hung','Slider','Fixed / picture','Casement','Awning','Other'];
+var WIN_LARGE_SF=12; /* a window with more than 12 sq ft of opening counts as Large */
+var FINISHES=['Matte black','Brushed nickel','Chrome','Brushed brass','Other'];
+var CABS=[['cb_sb30','Sink base 30 in'],['cb_sb36','Sink base 36 in'],['cb_b1','Base, single door'],['cb_b2','Base, double door'],['cb_u30s','Upper 30 in tall, single door'],['cb_u30d','Upper 30 in tall, double door'],['cb_u36s','Upper 36 in tall, single door'],['cb_u36d','Upper 36 in tall, double door'],['cb_u42s','Upper 42 in tall, single door'],['cb_u42d','Upper 42 in tall, double door'],['cb_fr','Over-the-fridge, 36 in'],['cb_mw','Over-the-microwave']];
+var SUB=function(f){f.sub=true;return f};
+var W=function(s,f){f.s=s;return f};
+var HAS=function(k){return function(d){var v=d[k];return Array.isArray(v)?v.length>0:(v!=null&&v!=='')}};
+
+function ok(when,d){
+  if(!when) return true;
+  return [].concat(when).every(function(w){
+    var m;
+    if(typeof w==='function') return !!w(d);
+    if((m=w.match(/^!(\w+)$/))) return !d[m[1]];
+    if((m=w.match(/^(\w+)=(.*)$/))) return m[2].split('|').indexOf(String(d[m[1]]==null?'':d[m[1]]))>=0;
+    if((m=w.match(/^(\w+)~(.*)$/))){var a=d[m[1]]||[];return m[2].split('|').some(function(x){return a.indexOf(x)>=0})}
+    if((m=w.match(/^(\w+)>0$/))) return n(d[m[1]])>0;
+    return !!d[w];
+  });
+}
+var perim=function(d){return n(d.len)&&n(d.wid)?2*(n(d.len)+n(d.wid)):0};
+var wallArea=function(d){return perim(d)*(n(d.ceil)||8)};
+var rowsSF=function(rows){return (rows||[]).reduce(function(a,r){return a+n(r.l)*n(r.d)/144},0)};
+var roomSF=function(d){return n(d.len)&&n(d.wid)?n(d.len)*n(d.wid):0};
+var pmHint=function(d){return perim(d)?'Leave blank to use the room perimeter ('+fmt(perim(d),0)+' ft). Door openings are not subtracted.':''};
+var blankRoom=function(k){return function(d){return roomSF(d)&&!n(d[k])?'Blank = room size ('+fmt(roomSF(d),0)+' sq ft).':''}};
+var roomPH=function(d){return roomSF(d)?fmt(roomSF(d),0):''};
+var doorCount=function(f){return Math.max(n(f.dr),(f.drrows||[]).length)};
+var cabTotal=function(d){return CABS.reduce(function(a,c){return a+n(d[c[0]])},0)};
+var bsSF=function(d){var rows=d.bsrows||[],h=n(d.bsH);if(rows.length) return rows.reduce(function(a,r){return a+n(r.l)*(n(r.h)||h)/144},0);return n(d.bsL)*h/12};
+/* framing / new sheetrock areas, all in inches */
+function dwAreas(d){
+  var rows=d.dwareas||[],o={sf:0,lf:0,studs:0,n:0};
+  rows.forEach(function(r){var l=n(r.l),h=n(r.h);if(!l) return;o.n++;o.lf+=l/12;
+    if(h) o.sf+=l*h/144*(r.sides==='One side'?1:2);
+    o.studs+=Math.ceil(l/16)+1});
+  o.sheets=o.sf?Math.ceil(o.sf*1.1/32):0;o.plates=Math.ceil(o.lf*3);
+  return o;
+}
+var dwSheets=function(d){return n(d.dwsheets)||(d.dwnew?dwAreas(d).sheets:0)};
+var cabBy=function(d){return d.cabby||(cabTotal(d)?'count':'wall')};
+var wallRun=function(d,which){return (d.cabwalls||[]).filter(function(r){return (r.which||'Lower')===which}).reduce(function(a,r){return a+n(r.l)},0)};
+var inFt=function(x){return x?fmt(x,0)+' in ('+fmt(x/12)+' ft)':''};
+var isIsland=function(r){return /island|peninsula|bar top/i.test(r.wall||'')};
+/* Countertop pieces feed the cabinet walls (lower) and the backsplash walls. A filled-in row stays linked until its wall or length is edited by hand. */
+function syncFromCT(d){
+  var ct=d.ctrows||[],changed=[];
+  ct.forEach(function(r){if(!r.rid) r.rid=uid()});
+  var ids=ct.map(function(r){return r.rid});
+  function sync(key,skipKey,want,make){
+    var arr=(d[key]||[]).slice(),skip=d[skipKey]||[],before=JSON.stringify(d[key]||[]);
+    arr=arr.filter(function(x){if(!x.from||x.own) return true;var src=ct.find(function(r){return r.rid===x.from});return src&&want(src)});
+    ct.forEach(function(r,i){
+      if(skip.indexOf(r.rid)>=0||!want(r)) return;
+      var x=arr.find(function(y){return y.from===r.rid});
+      if(!x){if(!n(r.l)) return;x=make(r);x.from=r.rid;arr.push(x)}
+      if(!x.own){x.wall=r.wall||('Countertop '+(i+1));x.l=r.l}
+    });
+    if(JSON.stringify(arr)!==before){d[key]=arr;changed.push(key)}
+  }
+  sync('cabwalls','cabskip',function(){return true},function(){return {which:'Lower'}});
+  sync('bsrows','bsskip',function(r){return !isIsland(r)},function(){return {}});
+  return changed;
+}
+var markOwn=function(row,k){if(row.from&&(k==='l'||k==='wall')) row.own=true};
+var skipOnDel=function(key){return function(d,row){if(row&&row.from&&!row.own){(d[key]=d[key]||[]).push(row.from)}}};
+var vtopSF=function(d){var l=n(d.vantopL)||n(d.vanW),w=n(d.vantopD)||22;return l?l*w/144:0};
+var slabs=function(sf,mat,jumbo){return sf&&(mat==='Quartz'||mat==='Granite')?Math.ceil(sf/(jumbo?66:60)):0};
+var supplier=function(){var s=J&&J.house&&J.house.trimsup;return s==='bluesky'?'bluesky':'apex'};
+var caseLen=function(){return supplier()==='bluesky'?14:8};
+var bbLen=function(){return supplier()==='bluesky'?8:16};
+function doorStats(f){
+  var rows=f.drrows||[],s={swing:0,slab:0,lf:0};
+  rows.forEach(function(x){
+    if(x.act!=='Replace') return;
+    if(x.type==='Interior pre-hung'||x.type==='Interior slab only') s.swing++;
+    if(x.type==='Interior slab only') s.slab++;
+    s.lf+=CASELF[x.type]||0;
+  });
+  if(!rows.length&&n(f.dr)) s.lf=n(f.dr)*34;
+  return s;
+}
+var caseEst=function(f){var s=doorStats(f);return s.lf?Math.ceil(s.lf/caseLen()):0};
+function winSize(x){return x.size||(n(x.w)&&n(x.h)?(n(x.w)*n(x.h)/144>WIN_LARGE_SF?'Large':'Small'):'')}
+function winTrimEst(f){
+  var all=f.winrows||[],rows=all.filter(function(x){return x.act!=='Keep'}),lf=0,sized=0;
+  rows.forEach(function(x){if(n(x.w)&&n(x.h)){lf+=2*(n(x.w)+n(x.h))/12;sized++}});
+  var cnt=Math.max(n(f.win),all.length)-(all.length-rows.length);
+  lf+=Math.max(0,cnt-sized)*14;
+  return lf?Math.ceil(lf*1.1/10):0;
+}
+/* Trim paint only covers existing baseboard. New baseboard is caulked and painted inside the baseboard labor. */
+function trimLF(f){
+  var pt=f.pt||[];if(pt.indexOf('trim')<0||f.bb==='new') return 0;
+  return perim(f);
+}
+function elecDefault(r){
+  var f=r.f||{},sf=roomSF(f),nm=(r.name||'').toLowerCase();
+  if(r.type==='kitchen') return [6,2];
+  if(r.type==='bath') return f.btype==='half'?[1,1]:[2,2];
+  if(/hall/.test(nm)) return [1,1];
+  if(/bed/.test(nm)) return sf>150?[5,2]:[4,2];
+  if(/living|family|great/.test(nm)) return sf>250?[7,3]:[5,2];
+  return [3,1];
+}
+function roofRoom(){return J&&J.rooms.find(function(r){return r.type==='addon-roof'})}
+function roofEst(){
+  var jb=J&&J.job,H=J&&J.house;if(!jb||!H||!n(jb.sqft)) return null;
+  var rr=roofRoom(),st=Math.max(1,n(jb.stories)||1),rise=n(rr&&rr.f.rise)||n(H.roofrise)||6,factor=Math.sqrt(1+Math.pow(rise/12,2));
+  var foot=n(jb.sqft)/st,sq=foot*1.1*factor/100;
+  return {foot:foot,rise:rise,factor:factor,sq:sq,order:Math.round(sq*1.1*10)/10};
+}
+function cabFields(when,cw){
+  var f=CABS.map(function(c){return SUB(W(3,F.num(c[0],c[1],{unit:'count',when:cw||when})))});
+  f.push(SUB(F.calc('cbtot','New cabinets',function(d){var t=cabTotal(d);return t?fmt(t,0)+' (assembly + install each)':''},{when:cw||when})));
+  f.push(SUB(F.num('cabold','Old cabinets to remove',{unit:'count',when:when,dph:function(d){var t=cabTotal(d);return t?String(t):''},hint:'$25 each to demo and haul off. Blank = same as the new cabinet count.'})));
+  f.push(SUB(W(2,F.num('cbtoe','Toe kick sticks',{unit:'count',when:when}))));
+  f.push(SUB(W(2,F.num('cbqr','Quarter round sticks',{unit:'count',when:when}))));
+  f.push(SUB(W(2,F.num('cbfill','Filler trim pieces',{unit:'count',when:when}))));
+  return f;
+}
+
+var S={
+  finish:function(){return {title:'Finish',fields:[F.sel('finish','Fixture finish (faucets, hardware, lights)',FINISHES,{def:function(){return J&&J.job&&J.job.deffinish}})]}},
+  size:function(bath){
+    var f=[];
+    if(bath) f.push(F.seg('btype','Bathroom type',[['full','Full'],['three','3/4'],['half','Half']]));
+    f.push(W(2,F.num('len','Length',{unit:'ft'})),W(2,F.num('wid','Width',{unit:'ft'})),W(2,F.num('ceil','Ceiling height',{unit:'ft',ph:'8'})));
+    f.push(W(3,F.calc('sqft','Floor area',function(d){return roomSF(d)?fmt(roomSF(d))+' sq ft':''})));
+    f.push(W(3,F.calc('perim','Perimeter',function(d){return perim(d)?fmt(perim(d))+' ft':''})));
+    f.push(F.seg('popcorn','Popcorn ceiling to scrape and texture?',YN,{hint:function(d){
+      if(d.popcorn!=='yes') return '';
+      var y=J?n(J.job.year):0,m=[];
+      if(!roomSF(d)) m.push('Enter length and width above to get the ceiling area.');
+      if(y>1900&&y<1985) m.push('Built before 1985: test for asbestos before scraping.');
+      return m.join(' ');
+    }}));
+    f.push(SUB(W(3,F.sel('popcorntex','New texture',['Knockdown','Orange peel','Smooth','Other'],{when:'popcorn=yes'}))));
+    f.push(SUB(W(3,F.calc('popsf','Ceiling area',function(d){return roomSF(d)?fmt(roomSF(d))+' sq ft':''},{when:'popcorn=yes'}))));
+    return {title:'Size',fields:f};
+  },
+  flooring:function(opts){
+    var any='flr=lvp|carpet|tile';
+    return {title:'Flooring',fields:[
+      F.seg('rem','Existing floor to remove',[['no','None'],['tile','Tile'],['carpet','Carpet'],['lvp','LVP'],['other','Other (no price yet)']]),
+      SUB(F.txt('remnote','What is it?',{when:'rem=other|glued'})),
+      SUB(F.num('remsf','How much to remove',{unit:'sq ft',when:'rem=tile|carpet|lvp|other|glued',dph:roomPH,hint:function(d){return [d.rem==='tile'?'Tile demo: $2 per sq ft, $300 minimum under 150 sq ft.':'',blankRoom('remsf')(d)].filter(Boolean).join(' ')}})),
+      F.seg('flr','New flooring',opts),
+      SUB(F.seg('lvpgrade','LVP plank',[['std','Standard'],['prem','Premium 9 in wide']],{when:'flr=lvp'})),
+      SUB(F.num('flrsf','Square feet to install',{unit:'sq ft',when:any,dph:roomPH,hint:blankRoom('flrsf')})),
+      SUB(F.num('lvlbags','Floor leveler bags (50 lb)',{unit:'count',when:'flr=lvp|tile',hint:'Only if the floor needs leveling.'})),
+      SUB(F.txt('flrnote','Brand / color',{when:any}))
+    ]};
+  },
+  baseboard:function(){return {title:'Baseboard',fields:[
+    F.seg('bb','Baseboard',[['keep','Leave as is'],['new','Remove and install new']]),
+    SUB(F.num('bblf','Linear feet',{unit:'lin ft',when:'bb=new',hint:pmHint,dph:function(d){return perim(d)?fmt(perim(d),0):''}})),
+    SUB(F.calc('bbtot','Baseboard to install',function(d){var v=n(d.bblf)||perim(d);return v?fmt(v,0)+' lin ft'+(n(d.bblf)?'':' (from room perimeter)'):''},{when:'bb=new'})),
+    SUB(F.sel('bbh','Height',['4 in MDF (standard)','Other (needs a custom price)'],{when:'bb=new',hint:'Labor includes demo, install, caulk and paint. Nothing extra to add for caulk or paint.'})),
+    SUB(F.txt('bbnote','Style / notes',{when:'bb=new'})),
+    F.chk('qr','Quarter round needed'),
+    SUB(F.num('qrlf','Quarter round length',{unit:'lin ft',when:'qr',hint:pmHint,dph:function(d){return perim(d)?fmt(perim(d),0):''}})),
+    SUB(F.calc('qrtot','Quarter round to install',function(d){var v=n(d.qrlf)||perim(d);return v?fmt(v,0)+' lin ft'+(n(d.qrlf)?'':' (from room perimeter)'):''},{when:'qr'}))
+  ]}},
+  paint:function(){return {title:'Paint',fields:[
+    F.multi('pt','Painting in this room',[['walls','Walls'],['ceiling','Ceiling'],['trim','Trim'],['doors','Doors']],{hint:function(){return J&&J.house&&J.house.intscope==='whole'?'Whole-house paint is on (House tab), priced by the home\'s square feet. Use this for colors and notes.':'Leave all off if this room is not being painted.'}}),
+    SUB(F.calc('wallsf','Wall area (estimate)',function(d){return wallArea(d)?fmt(wallArea(d),0)+' sq ft':''},{when:'pt~walls'})),
+    SUB(F.txt('ptcolor','Color / notes',{when:'pt~walls|ceiling|trim|doors'}))
+  ]}},
+  drywall:function(){return {title:'Drywall',fields:[
+    W(3,F.num('dwpatch','Patch / repair units',{unit:'count',hint:'$250 per unit. A medium patch = 2 units.'})),
+    W(3,F.num('dwtex','Texture patches',{unit:'count',hint:'$150 each.'})),
+    F.seg('dwnew','Framing or new sheetrock',[['sheet','Sheetrock only'],['frame','Framing + sheetrock']],{hint:function(d){return d.dwnew==='frame'?'Measure each area to frame. Studs and plates are estimated at 16 in on center.':d.dwnew==='sheet'?'Measure each area that gets new sheetrock.':'Tap one if there is new wall work. Tap again to clear.'}}),
+    SUB(F.rows('dwareas','Areas (inches)',[C.txt('area','Area',true,'Closet wall'),C.num('l','Length','in'),C.num('h','Height','in'),C.sel('sides','Sheetrock',['Both sides','One side'])],{when:'dwnew=sheet|frame',add:'+ Add area',
+      newRow:function(r){r.sides='Both sides'},
+      fmt:function(r){return [r.area,(r.l||'?')+' x '+(r.h||'?')+' in',r.sides].filter(Boolean).join(', ')}})),
+    SUB(F.calc('dwareacalc','From these areas',function(d){var a=dwAreas(d);if(!a.n) return '';var b=[];
+      if(a.sf) b.push(fmt(a.sf,0)+' sq ft of sheetrock, about '+a.sheets+' sheet'+(a.sheets>1?'s':'')+' (4x8, 10% waste)');
+      if(d.dwnew==='frame') b.push('framing '+fmt(a.lf)+' lin ft: about '+a.studs+' studs, '+a.plates+' lin ft of plates');
+      return b.join(' · ')},{when:'dwnew=sheet|frame'})),
+    W(3,F.num('dwsheets','New sheetrock sheets (4x8)',{unit:'count',dph:function(d){var a=d.dwnew?dwAreas(d).sheets:0;return a?String(a):''},hint:function(d){return d.dwnew&&dwAreas(d).sheets&&!n(d.dwsheets)?'Blank = the estimate from the areas above.':''}})),
+    W(3,F.num('dwretex','Walls to scrape and retexture',{unit:'sq ft',hint:'Popcorn ceilings come from the Size section.'})),
+    F.calc('dwold','Old entry (re-enter above as counts)',function(d){var m={light:'Light',med:'Medium',heavy:'Heavy'}[d.dw];return m?m+(n(d.dwsf)?', '+fmt(n(d.dwsf),0)+' sq ft':''):''},{when:'dw=light|med|heavy'}),
+    F.txt('dwnote','Where / notes')
+  ]}},
+  lights:function(bath){var w=bath?2:3,E='elwork=yes';return {title:'Lights and electrical',fields:[
+    F.seg('elwork','Electrical work in this room?',YN,{hint:'Outlet and switch estimates only count when this is Yes.'}),
+    SUB(W(3,F.num('cans4','4-inch can lights',{unit:'count',when:E}))),
+    SUB(W(3,F.num('cans6','6-inch can lights',{unit:'count',when:E}))),
+    SUB(W(w,F.num('fix','Other light fixtures',{unit:'count',when:E}))),
+    bath?null:SUB(W(w,F.num('fans','Ceiling fans',{unit:'count',when:E}))),
+    SUB(W(w,F.num('outl','Outlets',{unit:'count',when:E,hint:'Gray number is an estimate, used if left blank.',dph:function(d,r){return r?String(elecDefault(r)[0]):''}}))),
+    SUB(W(w,F.num('sw','Switches',{unit:'count',when:E,dph:function(d,r){return r?String(elecDefault(r)[1]):''}}))),
+    bath?SUB(F.seg('exh','Exhaust fan',[['keep','Keep'],['new','New / replace']],{when:E})):null,
+    SUB(F.seg('newckt','Adding a new circuit?',YN,{when:E})),
+    SUB(F.num('newcktn','How many circuits',{unit:'count',when:[E,'newckt=yes']})),
+    SUB(F.area('elnotes','Notes',{when:E}))
+  ].filter(Boolean)}},
+  windows:function(){return {title:'Windows',fields:[
+    F.num('win','Window count',{unit:'count'}),
+    F.rows('winrows','Windows',[
+      C.num('w','Width','in'),C.num('h','Height','in'),
+      C.sel('size','Size',['Small','Large']),
+      C.sel('temp','Tempered',['No','Yes']),
+      C.sel('act','Action',['Replace','Keep']),
+      C.sel('type','Current type',WINTYPES),
+      C.sel('ntype','New type (if replacing)',WINTYPES),
+      C.sel('finish','Glass',['Clear','Frosted','Obscure / pebbled','Tinted','Low-E','Other']),
+      C.txt('note','Notes',true)
+    ],{add:'+ Add window',
+      fmt:function(r){return [(r.w||r.h)?(r.w||'?')+' x '+(r.h||'?')+' in':'',winSize(r),r.temp==='Yes'?'tempered':'',r.act,r.type,r.ntype?'new: '+r.ntype:'',r.finish,r.note].filter(Boolean).join(', ')},
+      onRowChange:function(row,col){if((col==='w'||col==='h')&&n(row.w)&&n(row.h)) row.size=n(row.w)*n(row.h)/144>WIN_LARGE_SF?'Large':'Small'}
+    }),
+    F.calc('winhint','Size rule',function(d){return (d.winrows||[]).length?'Over '+WIN_LARGE_SF+' sq ft = Large (fills in from width x height)':''}),
+    F.seg('wintrim','Replace window trim?',YN),
+    SUB(F.num('wintrimst','Window trim sticks (4 in x 10 ft)',{unit:'count',when:'wintrim=yes',dph:function(d){var e=winTrimEst(d);return e?String(e):''},hint:'Gray number is an estimate from the window sizes, used if left blank.'}))
+  ]}},
+  doors:function(){return {title:'Doors',fields:[
+    F.num('dr','Door count',{unit:'count'}),
+    F.rows('drrows','Doors',[C.sel('type','Type',DOORTYPES),C.sel('act','Action',['Replace','Keep','Hardware only']),C.num('w','Width','in'),C.num('h','Height','in'),C.sel('style','Style',DOORSTYLES),C.sel('hw','Hardware',doorHW),C.txt('note','Notes',true)],{
+      add:'+ Add door',
+      fmt:function(r){return [r.type,r.act,(r.w||r.h)?(r.w||'?')+' x '+(r.h||'?')+' in':'',r.style,r.hw?'hardware: '+r.hw:'',r.note].filter(Boolean).join(', ')},
+      onRowChange:function(row,col){if(col!=='type') return;if(EXTDOORS.indexOf(row.type)>=0) row.hw='Exterior handle + deadbolt';else if(CLOSETDOORS.indexOf(row.type)>=0||row.type==='Sliding glass 60"') row.hw='None'},
+      newRow:function(row){var d=J&&J.job&&J.job.defdoorstyle;if(d) row.style=d;row.act='Replace'}
+    }),
+    F.seg('drcase','New door casing trim?',YN),
+    SUB(F.num('drcasest','Casing sticks',{unit:'count',when:'drcase=yes',dph:function(d){var e=caseEst(d);return e?String(e):''},hint:function(){return (supplier()==='bluesky'?'Blue Sky 14 ft sticks':'Apex 8 ft sticks')+' (supplier is set on the House tab). Gray number is an estimate, used if left blank.'}})),
+    W(3,F.num('drstops','Door stops',{unit:'count',dph:function(d){var s=doorStats(d).swing;return s?String(s):''}})),
+    W(3,F.sel('drstoptype','Stop type',['Baseboard','Hinge-mounted'])),
+    F.num('drhinges','Hinge sets (3 hinges each)',{unit:'count',dph:function(d){var s=doorStats(d).slab;return s?String(s):''},hint:'Slab-only doors need new hinges. Gray number = slab doors.'})
+  ]}},
+  beams:function(){return {title:'Beams',fields:[
+    F.seg('beam','Beam already there?',YN),
+    SUB(F.seg('beamwork','Work on the existing beam',[['leave','Leave as is'],['clean','Clean up only'],['restain','Restain']],{when:'beam=yes'})),
+    SUB(F.num('beamlf','Existing beam length',{unit:'lin ft',when:['beam=yes','beamwork=clean|restain']})),
+    SUB(F.seg('beamnew','Add a false beam?',YN,{when:'beam=no'})),
+    SUB(F.num('beamnewlf','False beam length',{unit:'lin ft',when:['beam=no','beamnew=yes']})),
+    SUB(F.txt('beamnote','Stain / color / notes',{when:'beam=yes|no'}))
+  ]}},
+  notes:function(){return {title:'Notes',fields:[F.area('notes','Anything else about this room')]}}
+};
+
+function kitchenSecs(){
+  var rep='cab=replace', pnt='cab=paint', CTR='ct=replace', STONE=[CTR,'ctmat=Quartz|Granite'];
+  var HWQ=function(d){return d.hw==='reuse'||(d.hw==='new'&&!d.hwref)};
+  var notCT=function(d){return d.ct!=='replace'};
+  return [
+    S.finish(),
+    S.size(false),
+    {title:'Countertops',fields:[
+      F.seg('ct','Countertops',[['replace','Replace'],['keep','Leave as is']]),
+      SUB(F.seg('ctmat','Material',[['Quartz','Quartz'],['Granite','Granite'],['Other','Other']],{when:CTR})),
+      SUB(F.seg('ctlvl','Level',[['1','Level 1'],['2','Level 2']],{when:STONE})),
+      SUB(F.seg('ctjumbo','Jumbo slab?',YN,{when:[CTR,'ctmat=Quartz'],hint:'Quartz only.'})),
+      SUB(F.txt('ctmatnote','Color / material notes',{when:CTR})),
+      SUB(F.seg('ctstate','These measurements are for',[['existing','Current countertop'],['new','New countertop']],{when:CTR})),
+      SUB(F.rows('ctrows','Countertop pieces (inches)',[C.txt('wall','Wall / piece',true,'Sink wall'),C.num('l','Length','in'),C.num('d','Depth','in')],{when:CTR,add:'+ Add piece',
+        hint:'Each length also fills in the lower cabinet walls and the backsplash walls. Island pieces skip the backsplash.',
+        newRow:function(r){r.rid=uid()},after:syncFromCT,
+        fmt:function(r){return [r.wall,(r.l||'?')+' x '+(r.d||'?')+' in'].filter(Boolean).join(', ')}})),
+      SUB(F.calc('ctsf','Total countertop',function(d){var s=rowsSF(d.ctrows),sl=slabs(s,d.ctmat,d.ctmat==='Quartz'&&d.ctjumbo==='yes');return s?fmt(s)+' sq ft'+(sl?', '+sl+' slab'+(sl>1?'s':''):''):''},{when:CTR})),
+      SUB(F.calc('ctdemo','Demo and haul-off',function(d){var s=rowsSF(d.ctrows);return s?Math.ceil(s/20)+' x $75 (per 20 sq ft)':''},{when:CTR})),
+      SUB(F.sel('ctedge','Edge',['Eased','Beveled','Bullnose','Ogee','Waterfall','Other'],{when:CTR,def:'Eased'})),
+      SUB(F.seg('ctsink','Kitchen sink',[['none','No new sink'],['under','Undermount'],['drop','Drop-in'],['farm','Farmhouse']],{when:CTR,hint:function(d){return d.ctsink&&d.ctsink!=='none'?'The new sink and the sink cutout come with the countertops.':''}}))
+    ]},
+    {title:'Cabinets',fields:[
+      F.seg('cab','Cabinets',[['replace','Replace'],['paint','Paint'],['keep','Leave as is']],{onSet:function(d){if(d.cab==='replace'&&!d.cabby) d.cabby=cabTotal(d)?'count':'wall'}}),
+      SUB(F.seg('cabby','Quote cabinets',[['wall','Measure by wall'],['count','By cabinet count']],{when:rep,hint:function(d){return d.cabby==='count'?'Count each cabinet by type. Include the island\'s base cabinets. Wall sizes below are still kept for the order.':d.cabby==='wall'?'Use this when the layout is changing. Measure each wall run.':''}})),
+      SUB(F.rows('cabwalls','Cabinet walls (inches)',[C.txt('wall','Wall',true,'Lower sink wall'),C.sel('which','Upper / lower',['Lower','Upper','Tall / pantry']),C.num('l','Length','in'),C.num('h','Height','in'),C.num('d','Depth','in')],{when:rep,add:'+ Add wall',
+        hint:function(d){return (d.ctrows||[]).length?'Lower walls fill in from the countertop pieces. Edit or remove any of them.':'Tip: measure the countertops first and the lower walls fill in here.'},
+        newRow:function(r){r.which='Lower'},onRowChange:markOwn,onDel:skipOnDel('cabskip'),
+        fmt:function(r){return [r.wall,r.which,r.l?r.l+' in long':'',r.h?r.h+' in tall':'',r.d?r.d+' in deep':''].filter(Boolean).join(', ')}})),
+      SUB(F.calc('cabwalltot','Cabinet runs',function(d){var lo=wallRun(d,'Lower'),up=wallRun(d,'Upper'),tl=(d.cabwalls||[]).filter(function(r){return r.which==='Tall / pantry'}).length;return [lo?'Lower '+inFt(lo):'',up?'Upper '+inFt(up):'',tl?tl+' tall / pantry':''].filter(Boolean).join(' · ')},{when:rep}))
+    ].concat(cabFields(rep,[rep,'cabby=count']),[
+      SUB(F.seg('island','Island',YN,{when:rep})),
+      SUB(W(3,F.num('islL','Island length',{unit:'in',when:[rep,'island=yes']}))),
+      SUB(W(3,F.num('islW','Island width',{unit:'in',when:[rep,'island=yes']}))),
+      SUB(F.txt('cabnote','Layout / where',{when:rep,ph:'Sink wall, uppers over sink'})),
+      SUB(F.txt('cabstyle','Style / color',{when:rep})),
+      SUB(W(3,F.num('cablow','Old entry: lower cabinets',{unit:'lin ft',when:[rep,HAS('cablow')]}))),
+      SUB(W(3,F.txt('cablowtxt','Old entry: lower notes',{when:[rep,HAS('cablowtxt')]}))),
+      SUB(W(3,F.num('cabup','Old entry: upper cabinets',{unit:'lin ft',when:[rep,HAS('cabup')]}))),
+      SUB(W(3,F.txt('cabuptxt','Old entry: upper notes',{when:[rep,HAS('cabuptxt')]}))),
+      SUB(F.rows('cabsecs','Old entry: cabinet sections',[C.txt('label','Label',false,'Lower left'),C.sel('which','Upper / lower',['Lower','Upper']),C.num('lf','Lin ft','')],{rc:3,when:[rep,HAS('cabsecs')],add:'+ Add section',fmt:function(r){return [r.label,r.which,r.lf?r.lf+' lin ft':''].filter(Boolean).join(', ')}})),
+      SUB(F.num('cabtall','Old entry: pantry / tall cabinets',{unit:'count',when:[rep,HAS('cabtall')]})),
+      SUB(F.rows('cabrows','Old entry: cabinet sizes',[C.sel('type','Type',['Base','Wall','Tall','Corner','Sink base','Drawer base']),C.num('w','Width','in'),C.num('h','Height','in'),C.num('d','Depth','in'),C.num('q','Qty',''),C.sel('face','Door face',['Solid','Frosted glass'])],{when:[rep,HAS('cabrows')],add:'+ Add cabinet',fmt:function(r){var dims=[r.w,r.h,r.d].filter(Boolean).join(' x ');return [r.type,dims?dims+' in':'',r.q?'qty '+r.q:'',r.face].filter(Boolean).join(', ')}})),
+      SUB(F.num('cabdoors','Doors to paint',{unit:'count',when:pnt})),
+      SUB(F.num('cabdrawers','Drawer fronts to paint',{unit:'count',when:pnt})),
+      SUB(F.seg('cabboxes','Paint the boxes too?',YN,{when:pnt})),
+      SUB(F.txt('cabcolor','Paint color / finish',{when:pnt})),
+      F.seg('ucl','Under-cabinet lighting',YN),
+      SUB(W(2,F.num('uclruns','Wire drops (cabinet sections)',{unit:'count',when:'ucl=yes'}))),
+      SUB(W(2,F.num('uclfix','Fixtures (rough)',{unit:'count',when:'ucl=yes'}))),
+      SUB(W(2,F.chk('uclceil','Up and over the ceiling',{when:'ucl=yes'})))
+    ])},
+    {title:'Cabinet hardware',fields:[
+      F.seg('hw','Hardware',[['new','New'],['reuse','Reuse'],['none','None']]),
+      SUB(F.chk('hwref','Refer to cabinet order for quantity',{when:'hw=new'})),
+      SUB(W(3,F.num('hwpulls','Pulls',{unit:'count',when:HWQ}))),
+      SUB(W(3,F.num('hwknobs','Knobs',{unit:'count',when:HWQ}))),
+      SUB(F.txt('hwfin','Style / finish',{when:'hw=new'}))
+    ]},
+    {title:'Backsplash',fields:[
+      F.seg('bs','Backsplash',[['new','New'],['keep','Leave as is'],['none','None']],{hint:function(d){return d.bs==='new'?'Demo and new sheetrock are always included.':''}}),
+      SUB(W(3,F.num('bsH','Height',{unit:'in',when:'bs=new',hint:'Used for every wall below that has no height of its own.'}))),
+      SUB(F.rows('bsrows','Backsplash walls (inches)',[C.txt('wall','Wall',true,'Sink wall'),C.num('l','Length','in'),C.num('h','Height (if different)','in')],{when:'bs=new',add:'+ Add wall',
+        hint:function(d){return (d.ctrows||[]).length?'Lengths fill in from the countertop pieces. Edit or remove any of them.':''},
+        onRowChange:markOwn,onDel:skipOnDel('bsskip'),
+        fmt:function(r){return [r.wall,r.l?r.l+' in long':'',r.h?r.h+' in tall':''].filter(Boolean).join(', ')}})),
+      SUB(W(3,F.num('bsL','Old entry: length',{unit:'ft',when:['bs=new',HAS('bsL'),function(d){return !(d.bsrows||[]).length}]}))),
+      SUB(F.calc('bssf','Backsplash area',function(d){var s=bsSF(d);return s?fmt(s)+' sq ft':''},{when:'bs=new'})),
+      SUB(F.seg('bstype','Tile',[['subway','Subway 3x6'],['other','Other tile']],{when:'bs=new'})),
+      SUB(F.txt('bstile','Tile color / notes',{when:'bs=new'})),
+      SUB(W(3,F.num('bsout','Outlets in the backsplash',{unit:'count',when:'bs=new',dph:function(d){var s=bsSF(d);return s?String(Math.max(2,Math.ceil(s/10))):''}}))),
+      SUB(W(3,F.num('bsedge','Edge trim pieces (8 ft)',{unit:'count',when:'bs=new'})))
+    ]},
+    {title:'Sink, faucet and appliances',fields:[
+      F.calc('sinkinc','Sink',function(d){return d.ctsink&&d.ctsink!=='none'?'Comes with the countertops':'No new sink with the countertops'},{when:CTR}),
+      F.seg('sink','Sink',[['replace','Replace'],['keep','Leave as is']],{when:notCT}),
+      SUB(F.sel('sinktype','Sink type',['Single bowl','Double bowl','Farmhouse','Bar / prep'],{when:function(d){return d.sink==='replace'&&d.ct!=='replace'}})),
+      F.seg('faucetnew','New faucet?',YN,{hint:function(d){return d.faucetnew==='yes'?'We supply and install the new faucet.':''}}),
+      SUB(F.txt('faucet','Faucet style / finish',{when:'faucetnew=yes',ph:'Pull-down, brushed nickel'})),
+      F.seg('disp','Garbage disposal',[['no','None / keep'],['yes','New disposal']]),
+      F.seg('hood','Range hood',[['keep','Leave as is'],['new','New hood']]),
+      SUB(F.chk('hoodmw','Microwave',{when:'hood=new'})),
+      W(4,F.txt('appl','Appliances being replaced')),
+      W(2,F.chk('applcp','Client provided'))
+    ]},
+    S.flooring([['none','Leave as is'],['lvp','LVP'],['tile','Tile']]),
+    S.baseboard(),S.paint(),S.drywall(),S.lights(false),S.windows(),S.doors(),S.notes()
+  ];
+}
+function bathSecs(){
+  var SH='shw=retile|conv', TL='shw=retile|conv|tubretile', GD=[SH,'shwdoor=yes'];
+  var VR=['vantype=single|double','vanact=replace'], VS=VR.concat(['vantop=Quartz|Granite']);
+  var wEst=function(d){return (2*n(d.shwD)+n(d.shwW))*n(d.shwH)/144};
+  return [
+    S.finish(),
+    S.size(true),
+    {title:'Shower and tub',fields:[
+      F.seg('shw','Shower / tub',[['conv','Tub to walk-in conversion'],['retile','Walk-in shower retile'],['tubretile','Tub retile (keep tub)'],['refinonly','Tub refinish only'],['keep','Leave as is']],{onSet:function(d){if(d.shw==='tubretile'&&!d.tubref) d.tubref='yes'},hint:function(d){return ['conv','retile','tubretile'].indexOf(d.shw)>=0?'New valve and trim are included with every shower job.':''}}),
+      SUB(F.seg('tubref','Refinish the tub?',YN,{when:'shw=tubretile',hint:'Standard: always refinish the tub with a tub retile.'})),
+      SUB(W(2,F.num('shwW','Width',{unit:'in',when:TL}))),
+      SUB(W(2,F.num('shwD','Depth',{unit:'in',when:TL}))),
+      SUB(W(2,F.num('shwH','Tile height',{unit:'in',when:TL}))),
+      SUB(F.seg('shwpan','Shower floor',[['drain','Drain + base (tiled floor)'],['pan','Rectangle pan']],{when:SH})),
+      SUB(F.seg('shwdoor','Glass door',YN,{when:SH,hint:'The glass door is included in the walk-in and conversion labor.'})),
+      SUB(F.sel('gdstyle','Glass door style',['Frameless swing','Semi-frameless','Sliding','Fixed panel only'],{when:GD})),
+      SUB(W(3,F.num('gdW','Door opening width',{unit:'in',when:GD}))),
+      SUB(W(3,F.num('gdH','Door opening height',{unit:'in',when:GD}))),
+      SUB(F.txt('gdfin','Hardware finish',{when:GD})),
+      SUB(F.calc('wtileest','Wall tile estimate (3 walls)',function(d){var s=wEst(d);return s?fmt(s)+' sq ft':''},{when:TL})),
+      SUB(F.num('wtile','Wall tile',{unit:'sq ft',when:TL,hint:'Blank = the estimate above (before niches and openings).',dph:function(d){var s=wEst(d);return s?fmt(s,0):''}})),
+      SUB(F.num('ftile','Shower floor tile',{unit:'sq ft',when:[SH,function(d){return d.shwpan!=='pan'}],dph:function(d){var s=n(d.shwW)*n(d.shwD)/144;return s?fmt(s,0):''}})),
+      SUB(W(3,F.num('niche','Niches',{unit:'count',when:TL,hint:'One niche is included. Type a number to change it.',dph:function(){return '1'}}))),
+      SUB(W(3,F.num('shwedge','Edge trim sticks (8 ft)',{unit:'count',when:TL}))),
+      SUB(F.seg('bench','Bench / seat',YN,{when:SH,hint:'Walk-in and conversion only.'})),
+      SUB(F.txt('tilenote','Tile size / color',{when:TL})),
+      F.calc('shwold','Old entry',function(d){var b=[];if(d.tubsize)b.push('tub size '+d.tubsize);if(n(d.surround))b.push('tub surround '+fmt(n(d.surround),0)+' sq ft');return b.join(', ')},{when:function(d){return d.tubsize||n(d.surround)}})
+    ]},
+    {title:'Vanity',fields:[
+      F.seg('vantype','Vanity',[['single','Single'],['double','Double']]),
+      SUB(F.seg('vanact','Vanity action',[['keep','Leave as is'],['replace','Replace']],{when:'vantype=single|double'})),
+      SUB(F.txt('vancursize','Current vanity size',{when:['vantype=single|double','vanact=keep']})),
+      SUB(F.num('vanW','New vanity width',{unit:'in',when:VR})),
+      SUB(F.sel('vantop','Vanity top',['Quartz','Granite','Cultured marble','Other'],{when:VR})),
+      SUB(F.seg('vantoplvl','Top level',[['1','Level 1'],['2','Level 2']],{when:VS})),
+      SUB(W(3,F.num('vantopL','Top length',{unit:'in',when:VS,dph:function(d){return n(d.vanW)?String(n(d.vanW)):''}}))),
+      SUB(W(3,F.num('vantopD','Top depth',{unit:'in',when:VS,dph:function(){return '22'}}))),
+      SUB(F.calc('vantopsf','Vanity top',function(d){var s=vtopSF(d),k=d.vantype==='double'?2:1;return s?fmt(s)+' sq ft, '+k+' sink cutout'+(k>1?'s':'')+' ($50 each)':''},{when:VS})),
+      SUB(F.txt('vanfin','Style / color',{when:VR}))
+    ]},
+    {title:'Additional cabinets',fields:[
+      F.seg('bcab','Additional cabinets in this bathroom',[['keep','Leave as is'],['paint','Paint'],['replace','Replace']]),
+      SUB(F.seg('bcabhinge','Add new soft-close hinges',YN,{when:'bcab=paint'}))
+    ].concat(cabFields('bcab=replace'),[
+      SUB(F.rows('bcabrows','Old entry: cabinet sizes',[C.sel('type','Type',['Base','Wall','Tall','Linen','Other']),C.num('w','Width','in'),C.num('h','Height','in'),C.num('d','Depth','in'),C.sel('face','Door face',['Solid','Frosted glass'])],{when:['bcab=replace',HAS('bcabrows')],add:'+ Add cabinet',fmt:function(r){var dims=[r.w,r.h,r.d].filter(Boolean).join(' x ');return [r.type,dims?dims+' in':'',r.face].filter(Boolean).join(', ')}}))
+    ])},
+    {title:'Fixtures',fields:[
+      F.seg('toilet','Toilet',[['replace','Replace'],['keep','Leave as is']]),
+      SUB(F.seg('toiletlvl','Toilet level',[['basic','Basic ($100 allowance)'],['upg','Upgraded ($200 allowance)']],{when:'toilet=replace'})),
+      F.seg('mir','Mirror',YN),
+      SUB(F.num('mircount','How many',{unit:'count',when:'mir=yes'})),
+      SUB(F.txt('mirsize','Style',{when:'mir=yes'})),
+      F.seg('vl','Vanity lights',YN),
+      SUB(F.num('vlcount','Quantity',{unit:'count',when:'vl=yes'})),
+      SUB(F.sel('vlbulbs','Number of bulbs',['1','2','3','4','5'],{when:'vl=yes'})),
+      F.seg('bfaucet','Replace faucet',YN),
+      SUB(W(3,F.num('bfaucetn','How many',{unit:'count',when:'bfaucet=yes'}))),
+      SUB(W(3,F.txt('bfaucetfin','Finish',{when:'bfaucet=yes',def:function(){return J&&J.job&&J.job.deffinish}}))),
+      F.seg('acc','Accessory set (towel bar, ring, paper holder)',YN),
+      F.seg('plmv','Moving any plumbing?',YN),
+      SUB(F.txt('plnote','What moves',{when:'plmv=yes'}))
+    ]},
+    S.flooring([['none','Leave as is'],['tile','Tile'],['lvp','LVP']]),
+    S.baseboard(),S.paint(),S.drywall(),S.lights(true),S.windows(),S.doors(),S.notes()
+  ];
+}
+function generalSecs(){return [
+  {title:'AC and safety',fields:[
+    W(2,F.num('acgrates','AC vent / return grates',{unit:'count'})),
+    F.txt('acsize','Grate sizes'),
+    W(2,F.num('smoke','Smoke detectors',{unit:'count'})),
+    W(2,F.num('smokeco','Smoke + CO combo detectors',{unit:'count'})),
+    F.seg('security','Security system',YN),
+    SUB(F.txt('securitynote','Type / notes',{when:'security=yes'}))
+  ]},
+  {title:'Doors and windows',fields:[
+    F.calc('gendrnote','Only add',function(){return 'Doors and windows NOT entered in a room'}),
+    F.rows('gendr','Front door, garage entry, patio door, overhead garage door, etc.',[C.sel('kind','Kind',DOORTYPES.concat(['Overhead garage door','Window'])),C.sel('act','Action',['Replace','Keep','Hardware only']),C.num('w','Width','in'),C.num('h','Height','in'),C.sel('size','Window size',['Small','Large']),C.sel('temp','Tempered window',['No','Yes']),C.sel('hw','Door hardware',doorHW),C.txt('note','Notes',true)],{add:'+ Add door or window',
+      fmt:function(r){return [r.kind,r.act,(r.w||r.h)?(r.w||'?')+' x '+(r.h||'?')+' in':'',r.kind==='Window'?winSize(r):'',r.kind==='Window'&&r.temp==='Yes'?'tempered':'',r.kind!=='Window'&&r.hw?'hardware: '+r.hw:'',r.note].filter(Boolean).join(', ')},
+      onRowChange:function(row,col){if(col==='kind'&&EXTDOORS.indexOf(row.kind)>=0&&!row.hw) row.hw='Exterior handle + deadbolt';if((col==='w'||col==='h')&&row.kind==='Window'&&n(row.w)&&n(row.h)) row.size=n(row.w)*n(row.h)/144>WIN_LARGE_SF?'Large':'Small'},
+      newRow:function(row){row.act='Replace'}
+    })
+  ]},
+  {title:'Anything else',fields:[F.area('miscnotes','Any other paint or scope not covered elsewhere')]}
+];}
+function roomSecs(type){
+  if(type==='kitchen') return kitchenSecs();
+  if(type==='bath') return bathSecs();
+  if(type==='general') return generalSecs();
+  if(type==='addon-ac') return [{title:'AC System',fields:[
+    F.seg('work','Scope',[['repair','Repair'],['replace','Replace']]),
+    F.txt('tons','Tonnage / system size'),
+    F.seg('addret','Add an additional return vent?',YN,{when:'work=replace'}),
+    SUB(F.num('addretn','How many',{unit:'count',when:['work=replace','addret=yes']})),
+    F.seg('addduct','Add additional duct(s)?',YN,{when:'work=replace'}),
+    SUB(F.num('addductn','How many',{unit:'count',when:['work=replace','addduct=yes']})),
+    F.area('notes','Notes')
+  ]}];
+  if(type==='addon-roof') return [{title:'Roof',fields:[
+    F.num('sq','Roof squares',{unit:'squares',dph:function(){var e=roofEst();return e?fmt(e.order,1):''},hint:function(d){var e=roofEst();return n(d.sq)?'1 square = 100 sq ft':(e?'Blank = estimate of '+fmt(e.order,1)+' squares to order (house sq ft, '+e.rise+'/12 pitch, 10% overhang, 10% waste).':'1 square = 100 sq ft. Enter total square footage on the Job tab for an automatic estimate.')}}),
+    W(3,F.num('rise','Pitch (rise per 12)',{unit:'/12',dph:function(){return '6'}})),
+    W(3,F.num('deck','Decking repair',{unit:'sheets'})),
+    F.seg('ly','Layers to tear off',[['1','1'],['2','2'],['3','3']]),
+    F.txt('mat','Shingle / material and color'),
+    F.seg('leak','Any leak spots?',YN),
+    SUB(F.num('leakn','How many',{unit:'count',when:'leak=yes'})),
+    F.area('notes','Notes')
+  ]}];
+  if(type==='addon-gutters') return [{title:'Gutters',fields:[
+    F.seg('have','Is there currently gutters?',YN),
+    F.num('lf','Linear feet',{unit:'lin ft'}),
+    F.num('downspouts','Downspouts',{unit:'count'}),
+    F.txt('color','Gutter color'),
+    F.area('notes','Notes')
+  ]}];
+  if(type==='addon-landscaping') return [{title:'Landscaping',fields:[
+    F.seg('fence','Fence repair',YN),
+    SUB(F.num('fencelf','Fence linear feet to replace',{unit:'lin ft',when:'fence=yes'})),
+    SUB(F.num('gates','Gates to replace',{unit:'count',when:'fence=yes'})),
+    F.area('notes','General landscaping scope')
+  ]}];
+  if(type==='addon-driveway') return [{title:'Driveway',fields:[F.sel('work','Scope',['Repair','Replace','Seal']),F.num('sf','Square feet',{unit:'sq ft'}),F.area('notes','Notes')]}];
+  if(type==='addon-exterior') return [{title:'Exterior',fields:[
+    F.seg('fascia','Replace fascia',YN),
+    SUB(F.num('fascialf','Fascia linear feet',{unit:'lin ft',when:'fascia=yes'})),
+    F.num('trim4','4 inch trim',{unit:'lin ft'}),
+    F.num('trim6','6 inch trim',{unit:'lin ft'}),
+    F.seg('siding','Siding',[['none','None'],['repair','Repair'],['replace','Replace']]),
+    SUB(F.sel('sidingmat','Material',['Wood','Fiber cement','Vinyl','Stucco','Brick','Other'],{when:'siding=repair|replace'})),
+    SUB(F.num('sidingsf','Siding area',{unit:'sq ft',when:'siding=repair|replace'})),
+    F.seg('paint','Paint exterior',YN),
+    SUB(F.num('paintsf','Paintable area',{unit:'sq ft',when:'paint=yes'})),
+    SUB(F.txt('paintcolor','Colors',{when:'paint=yes'})),
+    F.seg('wash','Pressure wash',YN),
+    F.seg('stone','Stone or brick repair',YN),
+    SUB(F.sel('stonetype','Type',['Stone','Brick'],{when:'stone=yes'})),
+    SUB(F.num('stonesf','Repair area',{unit:'sq ft',when:'stone=yes'})),
+    F.area('notes','Notes')
+  ]}];
+  return [
+    S.size(false),
+    {title:'Closet',fields:[
+      W(2,F.num('closetlen','Closet length',{unit:'ft'})),
+      W(2,F.num('closetwid','Closet width',{unit:'ft'})),
+      W(2,F.calc('closetsf','Closet area',function(d){var s=n(d.closetlen)*n(d.closetwid);return s?fmt(s)+' sq ft':''})),
+      F.chk('closetbuild','Remove and do full closet build-out'),
+      F.seg('closet','Closet shelving',[['keep','Leave as is'],['replace','Replace shelving']]),
+      SUB(F.num('closetlf','Shelf linear feet',{unit:'lin ft',when:['closet=replace','!closetbuild']}))
+    ]},
+    {title:'Fireplace',fields:[
+      F.seg('fp','Fireplace in this room',YN),
+      SUB(F.multi('fpclean','Cleaning method',[['acid','Acid wash'],['lime','Limestone wash'],['paint','Painted']],{when:'fp=yes'})),
+      SUB(F.num('fpcleansf','Square footage to clean',{unit:'sq ft',when:['fp=yes','fpclean~acid|lime|paint']})),
+      SUB(F.seg('fpmantle','Mantle',[['keep','Leave existing'],['new','New mantle']],{when:'fp=yes'})),
+      SUB(F.rows('fpmantlerows','Mantle dimensions',[C.num('l','Length','in'),C.num('h','Height','in'),C.num('d','Depth','in')],{when:['fp=yes','fpmantle=new'],add:'+ Add dimensions',fmt:function(r){return [r.l,r.h,r.d].filter(Boolean).join(' x ')+(r.l||r.h||r.d?' in':'')}})),
+      SUB(F.sel('fpmat','Material type',['Brick','Limestone','Natural stone','Stucco','Other'],{when:'fp=yes'}))
+    ]},
+    S.beams(),S.flooring([['none','Leave as is'],['lvp','LVP'],['carpet','Carpet'],['tile','Tile']]),S.baseboard(),S.paint(),S.drywall(),S.lights(false),S.windows(),S.doors(),S.notes()
+  ];
+}
+function jobSecs(){return [
+  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date')]},
+  {title:'Schedule',fields:[
+    F.seg('startmode','Estimated start',[['date','Pick a date'],['asap','Start ASAP']]),
+    SUB(F.date('startdate','Start date',{when:'startmode=date'})),
+    F.seg('deadlinemode','Completion deadline',[['none','No hard deadline'],['date','Needed completed by']]),
+    SUB(F.date('deadlinedate','Completion date',{when:'deadlinemode=date'}))
+  ]},
+  {title:'Job defaults',fields:[
+    F.sel('deffinish','Standard default finish (fixtures, hardware, lights)',FINISHES,{hint:'Used to pre-fill the finish choice in every room. You can still change it room by room.'}),
+    F.sel('defdoorstyle','Standard door style',DOORSTYLES,{hint:'Pre-fills the style on any door you add.'})
+  ]},
+  {title:'Size and layout',fields:[
+    W(2,F.num('beds','Bedrooms',{unit:'count'})),W(2,F.num('fullbaths','Full bathrooms',{unit:'count'})),W(2,F.num('halfbaths','Half bathrooms',{unit:'count'})),F.num('sqft','Total square footage',{unit:'sq ft'}),
+    F.seg('stories','Stories',[['1','1'],['2','2'],['3','3+']]),
+    F.num('year','Year built',{hint:function(d){var y=n(d.year);return y>1900&&y<1978?'Built before 1978: test for lead paint.':''}}),
+    F.seg('occ','Occupied during the work?',YN)
+  ]},
+  {title:'Notes',fields:[F.area('notes','Access, pets, timeline, anything else')]}
+]}
+function houseSecs(){return [
+  S.finish(),
+  {title:'Interior paint',fields:[
+    F.seg('intscope','How is paint priced?',[['whole','Whole house'],['rooms','Room by room']],{hint:function(d){return d.intscope==='whole'?'$2 per sq ft of the home, from the total square footage on the Job tab.':(d.intscope==='rooms'?'Priced from the floor area of the rooms marked for paint (plus the hallway allowance).':'')}}),
+    F.seg('intcoats','Coats',[['1','1 coat'],['2','2 coats']]),
+    F.seg('intprime','Primer',[['no','Not needed'],['yes','Needed']]),
+    F.txt('intcolors','Colors / notes')
+  ]},
+  {title:'Trim supplier',fields:[
+    F.seg('trimsup','Baseboard and door casing from',[['apex','Apex'],['bluesky','Blue Sky']],{hint:function(d){return d.trimsup==='bluesky'?'Blue Sky: 4 in MDF beveled baseboard in 8 ft sticks, door casing in 14 ft sticks.':'Apex: 4 in MDF baseboard in 16 ft sticks, door casing in 8 ft sticks. (Blank = Apex.)'}})
+  ]},
+  {title:'Whole-house counts',fields:[
+    F.calc('cansrooms','Can lights in rooms',function(){return fmt(totals().cans,0)}),
+    F.num('cansextra','Extra can lights',{unit:'count',hint:'Hallways, closets, anything not in a room'}),
+    F.calc('canstotal','Total can lights',function(d){return fmt(totals().cans+n(d.cansextra),0)}),
+    F.calc('bbrooms','Baseboard in rooms',function(){var t=totals().bb;return t?fmt(t,0)+' lin ft':''}),
+    F.num('bbextra','Extra baseboard',{unit:'lin ft',hint:'Not counted in any room or the hallway allowance'}),
+    F.calc('bbtotal','Total baseboard',function(d){var t=totals().bb+n(d.bbextra)+(d.hall==='yes'?(n(d.hallbb)||30):0);return t?fmt(t,0)+' lin ft'+(d.hall==='yes'?' (with hallway)':''):''}),
+    F.num('trans','Floor transitions',{unit:'count'})
+  ]},
+  {title:'Hallway',fields:[
+    F.seg('hall','Add a hallway allowance?',YN,{hint:'For a hallway you did not measure as a room. Leave the boxes blank to use typical numbers.'}),
+    SUB(F.seg('hallflr','Hallway floor',[['none','Leave as is'],['lvp','LVP'],['carpet','Carpet'],['tile','Tile']],{when:'hall=yes'})),
+    SUB(W(2,F.num('hallsf','Floor',{unit:'sq ft',ph:'50',when:'hall=yes'}))),
+    SUB(W(2,F.num('hallbb','Baseboard',{unit:'lin ft',ph:'30',when:'hall=yes'}))),
+    SUB(W(2,F.num('hallwall','Wall paint',{unit:'sq ft',ph:'200',when:'hall=yes'})))
+  ]},
+  {title:'Stairs',fields:[
+    F.num('stairs','Stair steps',{unit:'count',hint:function(){return J&&['2','3'].indexOf(J.job.stories)>=0?'Second story: count the steps, then pick the covering.':''}}),
+    SUB(F.seg('stairfl','Stair covering',[['carpet','Carpet'],['lvp','LVP'],['none','Leave as is']],{when:'stairs>0',hint:'Carpet or LVP on stairs adds transitions and labor.'})),
+    SUB(F.seg('stairrail','Handrail',[['none','No change'],['one','Replace one side'],['both','Replace both sides']],{when:'stairs>0'})),
+    SUB(F.seg('railtype','Rail type',[['wall','Wall-mounted handrail'],['post','Floor-to-ceiling']],{when:['stairs>0','stairrail=one|both']})),
+    SUB(F.num('raillf','Rail length',{unit:'lin ft',when:['stairs>0','stairrail=one|both']}))
+  ]},
+  {title:'Also in scope',fields:[
+    F.multi('other','Tap what applies',[['heater','Water heater'],['panel','Electrical panel'],['insul','Insulation'],['permit','Permit needed'],['dumpster','Dumpster'],['lead','Lead / asbestos test'],['clean','Final cleaning']],{hint:'Roof, gutters and fence are add-ons on the Rooms page. Garage doors go in the General room.'}),
+    F.area('onote','Notes')
+  ]}
+]}
+
+/* ---------- state ---------- */
+var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on'};
+var PRESETS=[['Kitchen','kitchen'],['Bathroom','bath'],['Bedroom','room'],['Living room','room'],['Dining room','room'],['Hallway','room'],['Laundry','room'],['Garage','room'],['General','general']];
+var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior']];
+var J=null, view='jobs', arg=null, dbh=null, dlh=null, tm=null, writing=false, again=false;
+var store=new Map();
+function mkRoom(type,name){return {id:uid(),type:type,name:name,f:{}}}
+function newJob(){
+  var j={id:uid(),v:3,updated:Date.now(),job:{date:todayISO()},house:{},rooms:[mkRoom('kitchen','Kitchen'),mkRoom('bath','Bathroom 1'),mkRoom('room','Living room'),mkRoom('room','Bedroom 1'),mkRoom('general','General')]};
+  j.rooms[1].f.btype='full';
+  return j;
+}
+function migrate(j){
+  var jb=j.job||(j.job={});
+  if(jb.fullbaths==null&&jb.baths!=null&&jb.baths!=='') jb.fullbaths=jb.baths;
+  (j.rooms||[]).forEach(function(r){
+    var f=r.f||(r.f={});
+    if(r.type==='kitchen'&&f.hw==='order'){f.hw='new';f.hwref='1'}
+    if(r.type==='kitchen'&&f.faucet&&!f.faucetnew) f.faucetnew='yes';
+    if(r.type==='bath'){
+      if(f.shw==='shower') f.shw='retile';
+      if(f.fxreplace&&f.bfaucet==null){f.bfaucet=f.fxreplace;f.btrim=f.fxreplace}
+    }
+  });
+  if((j.v||1)<2){
+    /* v2: form matched to the estimating catalog. Old answers are moved to the new questions. */
+    var H=j.house||(j.house={}),rooms=j.rooms||(j.rooms=[]);
+    var has=function(t){return rooms.some(function(r){return r.type===t})};
+    var addNote=function(f,k,txt){f[k]=f[k]?txt+'; '+f[k]:txt};
+    if(jb.email==null&&jb.phone&&/@/.test(jb.phone)){
+      var em=String(jb.phone).match(/[^\s,;|\/]+@[^\s,;|\/]+/);
+      if(em){jb.email=em[0];jb.phone=String(jb.phone).replace(em[0],'').replace(/^[\s,;|\/]+|[\s,;|\/]+$/g,'').trim()}
+    }
+    if(H.roof==='yes'&&!has('addon-roof')){
+      var pm={'Low (under 4/12)':'3','Medium (4/12 to 6/12)':'5','Steep (7/12 to 9/12)':'8','Very steep (10/12 and up)':'10'};
+      var rr=mkRoom('addon-roof','Roof Replace');
+      rr.f={sq:H.roofsq||'',rise:H.roofrise||pm[H.roofpitch]||'',ly:H.roofly||'',deck:H.roofdeck||'',mat:H.roofmat||'',notes:n(H.roofprice)?'Price per square noted on the old form: $'+H.roofprice:''};
+      rooms.push(rr);
+    }
+    var oth=Array.isArray(H.other)?H.other:[];
+    if(oth.indexOf('gutters')>=0&&!has('addon-gutters')) rooms.push(mkRoom('addon-gutters','Gutters Replace'));
+    if(oth.indexOf('fence')>=0&&!has('addon-landscaping')){var lr=mkRoom('addon-landscaping','Landscaping');lr.f.fence='yes';rooms.push(lr)}
+    if(oth.indexOf('garage')>=0){
+      var gr=rooms.find(function(r){return r.type==='general'});
+      if(!gr){gr=mkRoom('general','General');rooms.push(gr)}
+      (gr.f.gendr=gr.f.gendr||[]).push({kind:'Overhead garage door',act:'Replace'});
+    }
+    if(oth.length) H.other=oth.filter(function(x){return ['gutters','fence','garage'].indexOf(x)<0});
+    var DT={'Interior':'Interior pre-hung','Closet bifold':'Bifold closet','Exterior':'Exterior (other)','Slider':'Sliding glass 60"'};
+    var GK={'Garage door':'Overhead garage door','Man door (garage to house)':'Garage entry door (pre-hung)','Back / patio door':'Exterior (other)','Slider':'Sliding glass 60"'};
+    var HWM={'Lockable':'Privacy (lockable)','Deadbolt + handle':'Exterior handle + deadbolt'};
+    rooms.forEach(function(r){
+      var f=r.f||(r.f={});
+      if(f.rem==='glued'){f.rem='other';if(!f.remnote) f.remnote='Glued-down wood'}
+      if(f.bbh&&!/^4 in MDF|^Other \(/.test(f.bbh)){addNote(f,'bbnote','Height: '+f.bbh);f.bbh='Other (needs a custom price)'}
+      if(f.ctmat&&['Quartz','Granite','Other'].indexOf(f.ctmat)<0){addNote(f,'ctmatnote',f.ctmat);f.ctmat='Other'}
+      if(r.type==='bath'){
+        if(f.shw==='tub'){f.shw='tubretile';f.tubref='no';addNote(f,'tilenote','Old form said: replace tub and tile')}
+        else if(f.shw==='refinish'){f.shw='tubretile';f.tubref='yes'}
+      }
+      if(f.elwork==null&&(n(f.cans4)||n(f.cans6)||n(f.cans)||n(f.fix)||n(f.fans)||n(f.outl)||n(f.sw)||f.newckt==='yes'||f.exh==='new')) f.elwork='yes';
+      (f.drrows||[]).forEach(function(x){if(DT[x.type]) x.type=DT[x.type];if(HWM[x.hw]) x.hw=HWM[x.hw]});
+      (f.gendr||[]).forEach(function(x){if(GK[x.kind]) x.kind=GK[x.kind]});
+      (f.winrows||[]).forEach(function(x){if(!x.size){var s=winSize(x);if(s) x.size=s}});
+    });
+    j.v=2;
+  }
+  if(j.v<3){
+    /* v3: cabinets can be measured by wall, backsplash is measured in inches per wall */
+    (j.rooms||[]).forEach(function(r){
+      if(r.type!=='kitchen') return;
+      var f=r.f||(r.f={}),cw=f.cabwalls||[];
+      if(!cw.length){
+        (f.cabsecs||[]).forEach(function(x){if(n(x.lf)||x.label) cw.push({wall:x.label||'',which:x.which||'Lower',l:n(x.lf)?String(Math.round(n(x.lf)*12)):''})});
+        if(!(f.cabsecs||[]).length){
+          if(n(f.cablow)) cw.push({wall:'Lower cabinets'+(f.cablowtxt?' ('+f.cablowtxt+')':''),which:'Lower',l:String(Math.round(n(f.cablow)*12))});
+          if(n(f.cabup)) cw.push({wall:'Upper cabinets'+(f.cabuptxt?' ('+f.cabuptxt+')':''),which:'Upper',l:String(Math.round(n(f.cabup)*12))});
+        }
+        if(cw.length){f.cabwalls=cw;delete f.cabsecs;delete f.cablow;delete f.cabup;delete f.cablowtxt;delete f.cabuptxt}
+      }
+      if(f.cab==='replace'&&!f.cabby) f.cabby=cabTotal(f)?'count':'wall';
+      if(n(f.bsL)&&!(f.bsrows||[]).length){f.bsrows=[{wall:'Backsplash',l:String(Math.round(n(f.bsL)*12))}];delete f.bsL}
+    });
+    j.v=3;
+  }
+  return j;
+}
+function curRoom(){return J&&J.rooms.find(function(r){return r.id===arg})}
+function dataOf(root){
+  var s=root.dataset.scope;
+  if(s==='job') return J.job;
+  if(s==='house') return J.house;
+  if(s==='room'){var r=J.rooms.find(function(x){return x.id===root.dataset.rid});return r&&r.f}
+}
+
+/* ---------- rendering a form ---------- */
+function flatten(secs){var defs=[];secs.forEach(function(s){s.fields.forEach(function(f){f._i=defs.length;defs.push(f)})});return defs}
+function optsHTML(f){return '<option value="">Select</option>'+f.opts.map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>'}).join('')}
+function fieldHTML(f){
+  var hint=f.hint?'<small class="hint"'+(typeof f.hint==='function'?' data-hint hidden':'')+'>'+(typeof f.hint==='string'?esc(f.hint):'')+'</small>':'';
+  var inner='';
+  switch(f.t){
+    case 'num': inner='<label><span class="lab">'+esc(f.l)+'</span><span class="in"><input data-f="'+f.k+'" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="'+esc(f.ph||'')+'">'+(f.unit&&f.unit!=='count'?'<em>'+esc(f.unit)+'</em>':'')+'</span></label>'+hint;break;
+    case 'txt': inner='<label><span class="lab">'+esc(f.l)+'</span><span class="in"><input data-f="'+f.k+'" type="text" autocomplete="off" enterkeyhint="next" placeholder="'+esc(f.ph||'')+'"></span></label>'+hint;break;
+    case 'date': inner='<label><span class="lab">'+esc(f.l)+'</span><span class="in"><input data-f="'+f.k+'" type="date"></span></label>';break;
+    case 'area': inner='<label><span class="lab">'+esc(f.l)+'</span><textarea data-f="'+f.k+'" rows="3"></textarea></label>';break;
+    case 'sel': inner='<label><span class="lab">'+esc(f.l)+'</span><select data-f="'+f.k+'">'+optsHTML(f)+'</select></label>'+hint;break;
+    case 'seg':
+    case 'multi': inner='<div class="lab">'+esc(f.l)+'</div><div class="seg" role="group" aria-label="'+esc(f.l)+'" data-f="'+f.k+'"'+(f.t==='multi'?' data-multi':'')+'>'+f.opts.map(function(o){return '<button type="button" data-v="'+esc(o[0])+'" aria-pressed="false">'+esc(o[1])+'</button>'}).join('')+'</div>'+hint;break;
+    case 'rows': inner='<div class="lab">'+esc(f.l)+'</div>'+hint+'<div class="rows" data-f="'+f.k+'"></div><button type="button" class="add" data-add="'+f.k+'">'+esc(f.add||'+ Add')+'</button>';break;
+    case 'chk': inner='<label class="chk"><input type="checkbox" data-f="'+f.k+'"><span>'+esc(f.l)+'</span></label>';break;
+    case 'calc': inner='<div class="calc"><span class="lab">'+esc(f.l)+'</span><strong>&mdash;</strong></div>';break;
+  }
+  return '<div class="f'+(f.sub?' sub':'')+(f.t==='chk'?' fchk':'')+'" data-i="'+f._i+'"'+(f.s?' style="grid-column:span '+f.s+'"':'')+'>'+inner+'</div>';
+}
+function rowCell(c){
+  if(c.t==='sel') return '<label><span class="lab">'+esc(c.l)+'</span><select data-r="'+c.k+'">'+optsHTML(c)+'</select></label>';
+  if(c.t==='txt') return '<label'+(c.full?' class="rfull"':'')+'><span class="lab">'+esc(c.l)+'</span><span class="in"><input data-r="'+c.k+'" type="text" autocomplete="off" placeholder="'+esc(c.ph||'')+'"></span></label>';
+  return '<label><span class="lab">'+esc(c.l)+(c.unit?' ('+esc(c.unit)+')':'')+'</span><span class="in"><input data-r="'+c.k+'" inputmode="decimal" autocomplete="off"></span></label>';
+}
+function renderRows(box,def,arr,pre){
+  box.innerHTML=arr.map(function(row,i){
+    return '<div class="row" data-idx="'+i+'"'+(def.rc?' style="grid-template-columns:repeat('+def.rc+',minmax(0,1fr))"':'')+'><div class="rhead"><b>#'+(i+1)+'</b>'+(row.from?'<small class="rlink">'+(row.own?'Edited by hand':'Filled from countertops')+'</small>':'')+'<button type="button" class="rdel" data-del="'+i+'">Remove</button></div>'+def.cols.map(rowCell).join('')+'</div>';
+  }).join('');
+  $$('.row',box).forEach(function(el,i){
+    def.cols.forEach(function(c){
+      var inp=el.querySelector('[data-r="'+c.k+'"]');
+      inp.value=arr[i][c.k]==null?'':arr[i][c.k];
+      inp.id=pre+'-'+def.k+'-'+i+'-'+c.k;
+    });
+  });
+}
+function mount(root,secs,d,pre){
+  var defs=flatten(secs);
+  root._defs=defs;root._pre=pre;
+  root.innerHTML=secs.map(function(s){return '<section class="sec g"><h3>'+esc(s.title)+'</h3>'+s.fields.map(fieldHTML).join('')+'</section>'}).join('');
+  $$('[data-f]',root).forEach(function(el){
+    var k=el.dataset.f;el.id=pre+'-'+k;
+    var f=defs[+el.closest('[data-i]').dataset.i];
+    if(el.classList.contains('rows')) renderRows(el,f,d[k]||[],pre);
+    else if(!el.classList.contains('seg')){
+      if(d[k]==null&&f&&f.def!=null){
+        var dv=typeof f.def==='function'?f.def(d):f.def;
+        if(dv!=null) d[k]=dv;
+      }
+      if(el.type==='checkbox') el.checked=!!d[k]; else el.value=d[k]==null?'':d[k];
+    }
+  });
+  refresh(root);
+}
+function refresh(root){
+  var d=dataOf(root),defs=root._defs;if(!d||!defs) return;
+  var rr=root.dataset.rid&&J?J.rooms.find(function(x){return x.id===root.dataset.rid}):null;
+  $$('[data-i]',root).forEach(function(w){
+    var f=defs[+w.dataset.i];if(!f) return;
+    w.hidden=!ok(f.when,d);
+    if(f.t==='seg'||f.t==='multi'){
+      var v=d[f.k];
+      $$('button',w).forEach(function(b){b.setAttribute('aria-pressed',String(f.t==='multi'?(Array.isArray(v)&&v.indexOf(b.dataset.v)>=0):v===b.dataset.v))});
+    }
+    if(f.t==='calc') $('strong',w).textContent=f.fn(d)||'—';
+    if(f.dph){var pi=$('[data-f="'+f.k+'"]',w);if(pi) pi.placeholder=f.dph(d,rr)||''}
+    if(typeof f.hint==='function'){var h=$('[data-hint]',w);if(h){h.textContent=f.hint(d)||'';h.hidden=!h.textContent}}
+  });
+}
+
+/* ---------- totals, describe, report ---------- */
+function totals(){
+  var T={cans:0,bb:0,closetrooms:[],nicherooms:[],ct:[],doors:{},dhw:{},stops:{},notes:[]};
+  var A=function(k,v){v=+v||0;if(v) T[k]=(T[k]||0)+v};
+  if(!J) return T;
+  var doorAdd=function(x,type){
+    if(!type) return;
+    if(x.act==='Replace'){T.doors[type]=(T.doors[type]||0)+1;A('drrep',1)}
+    if(x.act==='Hardware only') A('hwonly',1);
+    if((x.act==='Replace'||x.act==='Hardware only')&&x.hw&&x.hw!=='None') T.dhw[x.hw]=(T.dhw[x.hw]||0)+1;
+  };
+  var winAdd=function(x){
+    if(x.act==='Replace'){var s=winSize(x)||'Size not set';A('winrep',1);A('w '+s+(x.temp==='Yes'?' tempered':''),1)}
+    else if(!x.act) A('winnoact',1);
+  };
+  J.rooms.forEach(function(r){
+    var f=r.f,rs=roomSF(f),nm=r.name||TYPES[r.type];
+    /* flooring: blank square feet use the room size */
+    if(['lvp','carpet','tile'].indexOf(f.flr)>=0){
+      var fs=n(f.flrsf)||rs;A(f.flr,fs);if(!n(f.flrsf)) A('flrEst',fs);
+      if(f.flr==='lvp') A(f.lvpgrade==='prem'?'lvpprem':'lvpstd',fs);
+      if(f.flr==='lvp'||f.flr==='tile') A('lvl'+f.flr,n(f.lvlbags));
+      if(!fs) T.notes.push(nm+': new flooring has no square feet (enter room size or sq ft)');
+    }
+    if(['tile','carpet','lvp','other','glued'].indexOf(f.rem)>=0){
+      var rk=f.rem==='glued'?'other':f.rem,rv=n(f.remsf)||rs;A('rem'+rk,rv);if(!n(f.remsf)) A('remEst',rv);
+    }
+    if(f.bb==='new'){
+      var bv=n(f.bblf)||perim(f);T.bb+=bv;if(!n(f.bblf)) A('bbper',bv);
+      if(/^Other/.test(f.bbh||'')) T.notes.push(nm+': baseboard height is not the standard 4 in MDF, needs a custom price');
+    }
+    if(f.qr){var qv=n(f.qrlf)||perim(f);A('qr',qv);if(!n(f.qrlf)) A('qrper',qv)}
+    /* paint */
+    var pt=f.pt||[];
+    if(pt.length){A('paintfloor',rs);if(!rs) A('paintnosize',1)}
+    if(pt.indexOf('walls')>=0) A('wallsf',wallArea(f));
+    if(pt.indexOf('ceiling')>=0) A('ceilsf',rs);
+    if(pt.indexOf('trim')>=0) A('trimlf',trimLF(f));
+    var dcount=doorCount(f);
+    if(pt.indexOf('doors')>=0) A('doorpaint',dcount);
+    /* drywall */
+    A('dwpatch',n(f.dwpatch));A('dwtex',n(f.dwtex));A('dwsheets',dwSheets(f));
+    if(f.dwnew==='frame'){var fa=dwAreas(f);
+      if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n);T.notes.push(nm+': framing ('+fmt(fa.lf)+' lin ft) needs a price, it is not in the catalog yet')}
+      else T.notes.push(nm+': framing marked, but no areas measured')}
+    if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)) T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');A('dwretex',n(f.dwretex));
+    if(f.popcorn==='yes') A('popsf',rs);
+    if(['light','med','heavy'].indexOf(f.dw)>=0&&!n(f.dwpatch)&&!n(f.dwtex)&&!n(f.dwsheets)&&!n(f.dwretex)) T.notes.push(nm+': old drywall entry ('+({light:'light',med:'medium',heavy:'heavy'}[f.dw])+(n(f.dwsf)?', '+fmt(n(f.dwsf),0)+' sq ft':'')+') needs re-entering as counts');
+    if(f.beam==='yes'&&f.beamwork==='clean') A('beamclean',n(f.beamlf));
+    if(f.beam==='yes'&&f.beamwork==='restain') A('beamstain',n(f.beamlf));
+    if(f.beam==='no'&&f.beamnew==='yes') A('beamnew',n(f.beamnewlf));
+    if(f.closetbuild){A('closetbuild',1);T.closetrooms.push(nm)}
+    /* cabinets (kitchen, or bathroom additional cabinets) */
+    if((r.type==='kitchen'&&f.cab==='replace')||(r.type==='bath'&&f.bcab==='replace')){
+      var ctot=cabTotal(f);
+      CABS.forEach(function(c){A(c[0],n(f[c[0]]))});
+      A('cabnew',ctot);A('cabold',(f.cabold===undefined||f.cabold==='')?ctot:n(f.cabold));
+      A('cbtoe',n(f.cbtoe));A('cbqr',n(f.cbqr));A('cbfill',n(f.cbfill));
+      if(r.type==='kitchen'&&f.island==='yes') A('isl',1);
+      if(r.type==='kitchen'){
+        A('cwlow',wallRun(f,'Lower'));A('cwup',wallRun(f,'Upper'));A('cwtall',(f.cabwalls||[]).filter(function(x){return x.which==='Tall / pantry'}).length);
+        if(cabBy(f)==='wall'){
+          A('cabbywall',1);
+          if(!(f.cabwalls||[]).length) T.notes.push(nm+': cabinets set to measure by wall, but no walls are measured');
+          else T.notes.push(nm+': cabinets measured by wall, so price them from the cabinet layout / order');
+        }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
+      }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
+    }
+    if(r.type==='bath'&&f.bcab==='paint') A('bcabpaint',1);
+    if(r.type==='kitchen'){
+      if(f.cab==='paint'){A('cdoors',n(f.cabdoors));A('cdraw',n(f.cabdrawers))}
+      if(f.hw==='new'&&f.hwref) A('hwref',1);
+      else if(f.hw==='new'){A('pulls',n(f.hwpulls));A('knobs',n(f.hwknobs))}
+      if(f.ct==='replace'){
+        var cs=rowsSF(f.ctrows),jm=f.ctmat==='Quartz'&&f.ctjumbo==='yes';
+        T.ct.push({nm:nm,mat:f.ctmat||'',lvl:f.ctlvl||'',jumbo:jm,sf:cs});
+        A('ctdemo',cs?Math.ceil(cs/20):0);
+        if(f.ctsink&&f.ctsink!=='none') A('ksink',1);
+        if(!cs) T.notes.push(nm+': countertop pieces not measured');
+        if((f.ctmat==='Quartz'||f.ctmat==='Granite')&&!f.ctlvl) T.notes.push(nm+': pick countertop Level 1 or 2');
+      }
+      if(f.bs==='new'){
+        var bss=bsSF(f),bo=Math.max(2,Math.ceil(bss/10));
+        if(bss){A('bssf',bss);A('bsout',n(f.bsout)||bo);if(!n(f.bsout)) A('bsoutEst',bo);A('bsedge',n(f.bsedge));if(f.bstype==='other') A('bsother',1)}
+        else T.notes.push(nm+': backsplash length and height not entered');
+      }
+      if(f.ct!=='replace'&&f.sink==='replace') A('ksinkonly',1);
+      if(f.faucetnew==='yes'){A('kfaucet',1);T.notes.push(nm+': new kitchen faucet needs a price'+(f.faucet?' ('+f.faucet+')':''))}
+      if(f.disp==='yes') A('disp',1);
+      if(f.hood==='new') A('hood',1);
+      if(f.ucl==='yes'){A('ucl',1);A('uclruns',n(f.uclruns));A('uclfix',n(f.uclfix));if(f.uclceil) A('uclceil',1)}
+    }
+    if(r.type==='bath'){
+      var s=f.shw,walk=s==='retile'||s==='conv',tl=walk||s==='tubretile';
+      if(s==='conv') A('conv',1);
+      if(s==='retile') A('walkin',1);
+      if(s==='tubretile') A('tubretile',1);
+      if((s==='tubretile'&&f.tubref!=='no')||s==='refinonly') A('refin',1);
+      if(tl){
+        A('valve',1);
+        A('wtile',n(f.wtile)||(2*n(f.shwD)+n(f.shwW))*n(f.shwH)/144);
+        A('shwedge',n(f.shwedge));
+        var nn=(f.niche===undefined||f.niche==='')?1:n(f.niche);A('niche',nn);if(nn>0) T.nicherooms.push(nm);
+        if(!n(f.wtile)&&!(n(f.shwW)&&n(f.shwH))) T.notes.push(nm+': shower tile size not measured');
+      }
+      if(walk){
+        A('curb',1);
+        if(f.shwpan==='pan') A('pan',1);
+        else{A('drainbase',1);A('ftile',n(f.ftile)||n(f.shwW)*n(f.shwD)/144);if(!f.shwpan) T.notes.push(nm+': pick the shower floor (drain + base or rectangle pan)')}
+        if(f.bench==='yes') A('bench',1);
+        if(f.shwdoor==='yes') A('gd',1);
+      }
+      if(f.vanact==='replace'&&(f.vantype==='single'||f.vantype==='double')){
+        A(f.vantype==='double'?'van2':'van1',1);
+        if(f.vantop==='Quartz'||f.vantop==='Granite'){
+          T.ct.push({nm:nm+' vanity',mat:f.vantop,lvl:f.vantoplvl||'',jumbo:false,sf:vtopSF(f),vanity:true});
+          A('bsinkcut',f.vantype==='double'?2:1);
+          if(!f.vantoplvl) T.notes.push(nm+': pick vanity top Level 1 or 2');
+        }
+      }
+      if(f.toilet==='replace') A(f.toiletlvl==='upg'?'toiletU':(f.toiletlvl==='basic'?'toiletB':'toiletX'),1);
+      if(f.toilet==='replace'&&!f.toiletlvl) T.notes.push(nm+': pick toilet Basic or Upgraded');
+      if(f.mir==='yes') A('mir',n(f.mircount)||1);
+      if(f.vl==='yes') A('vl',n(f.vlcount)||1);
+      if(f.bfaucet==='yes') A('bfaucet',n(f.bfaucetn)||1);
+      if(f.acc==='yes') A('acc',1);
+    }
+    if(r.type==='general'){
+      A('smoke',n(f.smoke));A('smokeco',n(f.smokeco));A('acgrates',n(f.acgrates));
+      (f.gendr||[]).forEach(function(x){
+        if(x.kind==='Window'){A('win',1);winAdd(x)}
+        else if(x.kind==='Overhead garage door'){if(x.act==='Replace') A('ohgarage',1)}
+        else doorAdd(x,x.kind);
+      });
+    }
+    /* electrical only counts when the room is marked for electrical work */
+    if(f.elwork==='yes'){
+      A('cans4',n(f.cans4));A('cans6',n(f.cans6));A('cansU',n(f.cans));T.cans+=n(f.cans)+n(f.cans4)+n(f.cans6);
+      A('fix',n(f.fix));A('fans',n(f.fans));
+      var ed=elecDefault(r);
+      if(f.outl===undefined||f.outl===''){A('outl',ed[0]);A('outlEst',ed[0])} else A('outl',n(f.outl));
+      if(f.sw===undefined||f.sw===''){A('sw',ed[1]);A('swEst',ed[1])} else A('sw',n(f.sw));
+      if(f.newckt==='yes') A('ckt',n(f.newcktn)||1);
+      if(r.type==='bath'&&f.exh==='new') A('exh',1);
+    }
+    /* windows */
+    var wr=f.winrows||[];
+    A('win',Math.max(n(f.win),wr.length));
+    wr.forEach(winAdd);
+    if(f.wintrim==='yes'){var wt=n(f.wintrimst)||winTrimEst(f);A('wintrim',wt);if(!n(f.wintrimst)) A('wintrimEst',wt)}
+    /* doors */
+    A('dr',dcount);
+    (f.drrows||[]).forEach(function(x){doorAdd(x,x.type)});
+    var ds=doorStats(f);
+    var stp=(f.drstops===undefined||f.drstops==='')?ds.swing:n(f.drstops);
+    if(stp){var sk=f.drstoptype||'Baseboard';T.stops[sk]=(T.stops[sk]||0)+stp}
+    A('hinges',(f.drhinges===undefined||f.drhinges==='')?ds.slab:n(f.drhinges));
+    if(f.drcase==='yes'){var ce=n(f.drcasest)||caseEst(f);A('casing',ce);if(!n(f.drcasest)) A('casingEst',ce)}
+  });
+  return T;
+}
+function fval(f,d){
+  var v=d[f.k];
+  switch(f.t){
+    case 'num': return (v===undefined||v==='')?'':String(v)+(f.unit&&f.unit!=='count'?' '+f.unit:'');
+    case 'txt': case 'area': case 'sel': return v?String(v):'';
+    case 'date': return v?fmtDate(v):'';
+    case 'seg': var o=f.opts.filter(function(x){return x[0]===v})[0];return o?o[1]:'';
+    case 'multi': return (Array.isArray(v)?v:[]).map(function(x){var o=f.opts.filter(function(y){return y[0]===x})[0];return o?o[1]:x}).join(', ');
+    case 'rows': return (Array.isArray(v)?v:[]).map(function(r,i){return (i+1)+'. '+(f.fmt?f.fmt(r):Object.keys(r).map(function(k){return r[k]}).join(' '))}).join('\n');
+    case 'chk': return v?'Yes':'';
+    case 'calc': return f.fn(d)||'';
+  }
+  return '';
+}
+function describe(secs,d){
+  var out=[];
+  secs.forEach(function(s){
+    var lines=[];
+    s.fields.forEach(function(f){if(!ok(f.when,d))return;var v=fval(f,d);if(v)lines.push([f.l,v])});
+    if(lines.length) out.push({title:s.title,lines:lines});
+  });
+  return out;
+}
+function takeoff(){
+  var H=J.house,jb=J.job,T=totals(),g=[],t=function(k){return T[k]||0};
+  var add=function(ti,l){l=l.filter(function(x){return x[1]});if(l.length)g.push({title:ti,lines:l})};
+  var q=function(x,u){return x>0?fmt(x,0)+(u?' '+u:''):''};
+  var est=function(x,e){return x>0?fmt(x,0)+(e>0?' ('+fmt(e,0)+' estimated)':''):''};
+  var waste=function(x){return x>0?fmt(x,0)+' sq ft ('+fmt(x*1.1,0)+' with 10% waste)':''};
+  var ceil=Math.ceil,stairMap={carpet:'carpet',lvp:'LVP',none:'leave as is'},sup=supplier();
+  /* hallway allowance feeds the floor, baseboard and paint totals */
+  var hall=H.hall==='yes',hs=hall?(n(H.hallsf)||50):0,hb=hall?(n(H.hallbb)||30):0,hwl=hall?(n(H.hallwall)||200):0;
+  if(hall&&['lvp','carpet','tile'].indexOf(H.hallflr)>=0){T[H.hallflr]=t(H.hallflr)+hs;if(H.hallflr==='lvp') T.lvpstd=t('lvpstd')+hs}
+  if(hall&&!H.hallflr) T.notes.push('Hallway allowance: pick the hallway floor type');
+  add('Check before pricing',T.notes.map(function(x,i){return [String(i+1),x]}));
+
+  /* Cabinets */
+  add('Cabinets',[['Lower cabinet run (by wall)',inFt(t('cwlow'))],['Upper cabinet run (by wall)',inFt(t('cwup'))],['Tall / pantry cabinets (by wall)',q(t('cwtall'))]].concat(CABS.map(function(c){return [c[1],q(t(c[0]))]})).concat([
+    ['New cabinets total',t('cabnew')?fmt(t('cabnew'),0)+' (assembly '+fmt(t('cabnew'),0)+', install '+fmt(t('cabnew'),0)+')':''],
+    ['Old cabinets to demo and haul off',q(t('cabold'))],
+    ['Islands',q(t('isl'))],
+    ['Toe kick sticks',q(t('cbtoe'))],['Quarter round sticks',q(t('cbqr'))],['Filler trim pieces',q(t('cbfill'))],
+    ['Pulls (+ install each)',q(t('pulls'))],['Knobs (+ install each)',q(t('knobs'))],['Hardware quantity',t('hwref')?'Refer to cabinet order':''],
+    ['Cabinet doors to paint',q(t('cdoors'))],['Drawer fronts to paint',q(t('cdraw'))],['Bathroom cabinets to paint',t('bcabpaint')?fmt(t('bcabpaint'),0)+' bathroom(s)':''],
+    ['Under-cabinet lighting',t('ucl')?([t('uclruns')?fmt(t('uclruns'),0)+' wire drop(s)':'',t('uclfix')?'about '+fmt(t('uclfix'),0)+' fixture(s)':'',t('uclceil')?'up and over ceiling':''].filter(Boolean).join(', ')||'Yes'):'']
+  ]));
+
+  /* Countertops */
+  var fab={},anyStone=false;
+  var ctLines=T.ct.map(function(c){
+    var stone=c.mat==='Quartz'||c.mat==='Granite',sl=slabs(c.sf,c.mat,c.jumbo);
+    if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true}
+    return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
+  });
+  add('Countertops',ctLines.concat([
+    ['Quartz fabrication and install',fab.Quartz?fmt(fab.Quartz)+' sq ft':''],
+    ['Granite fabrication and install',fab.Granite?fmt(fab.Granite)+' sq ft':''],
+    ['Demo and haul-off (per 20 sq ft)',q(t('ctdemo'))],
+    ['Kitchen sink + large cutout',q(t('ksink'))],
+    ['Bathroom sink cutouts (+ sink each)',q(t('bsinkcut'))],
+    ['Slab delivery',anyStone?'1':'']
+  ]));
+
+  /* Backsplash */
+  var bsf=t('bssf'),bsTier=bsf<=0?'':(bsf<=20?'Up to 20 sq ft':(bsf<=40?'21 to 40 sq ft':'21 to 40 sq ft + '+ceil((bsf-40)/10)+' extra 10 sq ft'));
+  add('Backsplash',[
+    ['Tile area',waste(bsf)],
+    ['Demo and sheetrock',bsf>0?'First 20 sq ft'+(bsf>20?' + '+ceil((bsf-20)/10)+' extra 10 sq ft':''):''],
+    ['Labor tier',bsTier],
+    ['Thinset bags',bsf>0?String(ceil(bsf*1.1/50)):''],['Grout bags',bsf>0?String(ceil(bsf*1.1/60)):''],
+    ['Outlet extenders',est(t('bsout'),t('bsoutEst'))],
+    ['Edge trim pieces (8 ft)',q(t('bsedge'))],
+    ['Tile type',t('bsother')?'Not subway tile, needs a custom price':(bsf>0?'Subway 3x6':'')]
+  ]);
+
+  /* Flooring */
+  var lvpT=t('lvp'),tileT=t('tile'),carT=t('carpet'),remT=t('remtile');
+  add('Flooring',[
+    ['LVP standard',waste(t('lvpstd'))],['LVP premium 9 in',waste(t('lvpprem'))],
+    ['LVP install labor',q(lvpT,'sq ft')],['Moisture barrier rolls',lvpT>0?String(ceil(lvpT/1000)):''],
+    ['Floor tile',waste(tileT)],['Tile install labor',q(tileT,'sq ft')],['Tile thinset bags',tileT>0?String(ceil(tileT*1.1/50)):''],['Tile grout bags',tileT>0?String(ceil(tileT*1.1/100)):''],
+    ['Carpet',waste(carT)],
+    ['Floor leveler bags (+ labor each)',q(t('lvllvp')+t('lvltile'))],
+    ['Remove carpet or LVP',q(t('remcarpet')+t('remlvp'),'sq ft')],
+    ['Remove tile',remT>0?fmt(remT,0)+' sq ft, '+(remT<150?'use the $300 minimum (under 150 sq ft)':'$2 per sq ft'):''],
+    ['Remove other flooring (no price yet)',q(t('remother'),'sq ft')],
+    ['Square feet from room size',t('flrEst')+t('remEst')>0?'Blank boxes used the room size':''],
+    ['Hallway floor (in totals above)',hall&&H.hallflr&&H.hallflr!=='none'?fmt(hs,0)+' sq ft '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr])+(n(H.hallsf)?'':' (typical)'):''],
+    ['Transitions',q(n(H.trans),'')],
+    ['Quarter round',q(t('qr'),'lin ft')+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':'')]
+  ]);
+  add('Stairs',[
+    ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
+    ['Handrail',n(H.stairs)>0&&(H.stairrail==='one'||H.stairrail==='both')?(H.stairrail==='both'?'Both sides':'One side')+(H.railtype?', '+(H.railtype==='wall'?'wall-mounted':'floor-to-ceiling'):'')+(n(H.raillf)?', '+fmt(n(H.raillf),0)+' lin ft':''):'']
+  ]);
+
+  /* Baseboard: caulk and paint are inside the labor, never added */
+  var bbT=T.bb+n(H.bbextra)+hb,bl=bbLen();
+  add('Baseboard',[
+    ['New baseboard',q(bbT,'lin ft')+(t('bbper')>0?' ('+fmt(t('bbper'),0)+' from room perimeters)':'')+(hb?' (includes '+fmt(hb,0)+' hallway)':'')],
+    ['Boards to order',bbT>0?ceil(bbT*1.1/bl)+' x '+bl+' ft ('+(sup==='bluesky'?'Blue Sky, beveled':'Apex')+', 10% waste)':''],
+    ['Baseboard labor',bbT>0?fmt(bbT,0)+' lin ft (includes demo, install, caulk and paint)':''],
+    ['Delivery fee',bbT>0?'1':'']
+  ]);
+
+  /* Doors */
+  var D=T.doors,dn=function(k){return D[k]||0};
+  var doorLines=DOORTYPES.map(function(k){return [k,q(dn(k))]});
+  var instPH=dn('Interior pre-hung')+dn('Pocket'),instSlab=dn('Interior slab only'),instExt=EXTDOORS.reduce(function(a,k){return a+dn(k)},0),instSG=dn('Sliding glass 60"'),instCl=CLOSETDOORS.reduce(function(a,k){return a+dn(k)},0);
+  add('Doors',doorLines.concat([
+    ['Install pre-hung interior',q(instPH)],['Install bare slab',q(instSlab)],['Install pre-hung exterior',q(instExt)],['Install sliding glass',q(instSG)],['Install closet door',q(instCl)],['Hardware-only installs',q(t('hwonly'))]
+  ]).concat(doorHW.filter(function(h){return h!=='None'}).map(function(h){return ['Hardware: '+h,q(T.dhw[h]||0)]})).concat([
+    ['Hinge sets (3 each)',q(t('hinges'))],
+    ['Door stops, baseboard',q(T.stops.Baseboard||0)],['Door stops, hinge-mounted',q(T.stops['Hinge-mounted']||0)],
+    ['Casing sticks',t('casing')?est(t('casing'),t('casingEst'))+' x '+caseLen()+' ft ('+(sup==='bluesky'?'Blue Sky':'Apex')+')':''],
+    ['Overhead garage doors (no catalog price)',q(t('ohgarage'))],
+    ['Apex delivery fee',t('drrep')?'1':''],
+    ['Doors counted (all)',q(t('dr'))]
+  ]));
+
+  /* Windows */
+  add('Windows',[
+    ['Small',q(t('w Small'))],['Large',q(t('w Large'))],['Small, tempered',q(t('w Small tempered'))],['Large, tempered',q(t('w Large tempered'))],
+    ['Size not set',q(t('w Size not set')+t('w Size not set tempered'))],
+    ['Seal rolls (1 per window)',q(t('winrep'))],['Window installs',q(t('winrep'))],
+    ['Trim sticks (4 in x 10 ft)',est(t('wintrim'),t('wintrimEst'))],
+    ['Windows with no action set',q(t('winnoact'))],
+    ['Windows counted (all)',q(t('win'))]
+  ]);
+
+  /* Drywall */
+  var sh=t('dwsheets'),retex=t('popsf')+t('dwretex');
+  add('Drywall',[
+    ['Patch / repair units ($250 each)',q(t('dwpatch'))],['Texture patches ($150 each)',q(t('dwtex'))],
+    ['Framing (needs a price)',t('frlf')?fmt(t('frlf'))+' lin ft in '+fmt(t('frareas'),0)+' area(s)':''],
+    ['Studs, 16 in on center',q(t('frstuds'))],['Plate lumber (bottom + double top)',t('frplates')?fmt(t('frplates'),0)+' lin ft':''],
+    ['New sheetrock sheets (hang, tape, float, texture)',q(sh)],
+    ['Sheet materials',sh>0?'tape '+ceil(sh/15)+', mud '+ceil(sh/10)+', screws '+ceil(sh/30)+', texture '+ceil(sh/12)+', primer '+ceil(sh/45):''],
+    ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
+  ]);
+
+  /* Interior paint: whole house is $2 per sq ft of the home; room by room uses the painted rooms' floor area */
+  var paintSF=H.intscope==='whole'?n(jb.sqft):(H.intscope==='rooms'?t('paintfloor')+hs:0),wallsTot=t('wallsf')+hwl;
+  var byRoom=J.rooms.map(function(r){
+    var f=r.f,pt=f.pt||[];if(!pt.length) return null;
+    var bits=[];
+    if(pt.indexOf('walls')>=0&&wallArea(f)) bits.push('walls '+fmt(wallArea(f),0)+' sq ft');
+    if(pt.indexOf('ceiling')>=0&&roomSF(f)) bits.push('ceiling '+fmt(roomSF(f),0)+' sq ft'+(f.popcorn==='yes'?' (new texture)':''));
+    if(pt.indexOf('trim')>=0) bits.push(trimLF(f)?'trim '+fmt(trimLF(f),0)+' lin ft':'trim (new baseboard, in baseboard labor)');
+    if(pt.indexOf('doors')>=0&&doorCount(f)) bits.push(doorCount(f)+' door(s), both sides');
+    var txt=bits.join(', ')+(f.ptcolor?(bits.length?' | ':'')+f.ptcolor:'');
+    return txt?[r.name||TYPES[r.type],txt]:null;
+  }).filter(Boolean);
+  add('Interior paint',[
+    ['Pricing',H.intscope==='whole'?'Whole house':(H.intscope==='rooms'?'Room by room':(byRoom.length?'Not picked yet (House tab)':''))],
+    ['Paint labor ($2 per sq ft)',paintSF>0?fmt(paintSF,0)+' sq ft'+(H.intscope==='whole'?' of home':' (painted rooms floor area'+(hs?', with hallway':'')+')'):(H.intscope==='whole'?'Enter total square footage on the Job tab':'')],
+    ['Paint (1 gal per 50 sq ft)',paintSF>0?ceil(paintSF/50)+' gal':''],
+    ['Caulk (1 tube per 100 sq ft)',paintSF>0?String(ceil(paintSF/100)):''],
+    ['Rooms with no size',H.intscope==='rooms'&&t('paintnosize')?fmt(t('paintnosize'),0)+' painted room(s) have no length and width':''],
+    ['Wall area',q(wallsTot,'sq ft')+(hwl>0&&wallsTot>0?' (includes hallway allowance)':'')],
+    ['Ceiling area',q(t('ceilsf'),'sq ft')],
+    ['Existing trim to paint',q(t('trimlf'),'lin ft')],
+    ['Doors to paint',t('doorpaint')>0?fmt(t('doorpaint'),0)+' (both sides)':''],
+    ['Coats',H.intcoats?H.intcoats+(H.intprime==='yes'?', with primer':''):(H.intprime==='yes'?'Primer needed':'')],
+    ['Colors',H.intcolors||'']
+  ]);
+  add('Paint by room',byRoom);
+  add('Beams and closets',[
+    ['Existing beams to clean up',q(t('beamclean'),'lin ft')],['Existing beams to restain',q(t('beamstain'),'lin ft')],['New false beams',q(t('beamnew'),'lin ft')],
+    ['Full closet build-outs',t('closetbuild')>0?t('closetbuild')+' ('+T.closetrooms.join(', ')+')':'']
+  ]);
+
+  /* Showers */
+  var tileAll=t('wtile')+t('ftile');
+  add('Showers and tubs',[
+    ['Tub to walk-in conversions',q(t('conv'))],['Walk-in shower retiles',q(t('walkin'))],['Tub retiles (keep tub)',q(t('tubretile'))],['Tub refinishes',q(t('refin'))],
+    ['Valve + trim kits',q(t('valve'))],
+    ['Shower floor: drain + base',q(t('drainbase'))],['Shower floor: rectangle pan',q(t('pan'))],['Curbs',q(t('curb'))],
+    ['Wall tile',waste(t('wtile'))],['Shower floor tile',waste(t('ftile'))],['Grout bags',tileAll>0?String(ceil(tileAll*1.1/60)):''],
+    ['Edge trim sticks (8 ft)',q(t('shwedge'))],
+    ['Niches',t('niche')>0?fmt(t('niche'),0)+' ('+T.nicherooms.join(', ')+')':''],['Benches',q(t('bench'))],
+    ['Glass doors (in the labor)',q(t('gd'))]
+  ]);
+  add('Bathroom vanities and fixtures',[
+    ['Single vanities',q(t('van1'))],['Double vanities',q(t('van2'))],
+    ['Toilets, basic ($100)',q(t('toiletB'))],['Toilets, upgraded ($200)',q(t('toiletU'))],['Toilets, level not picked',q(t('toiletX'))],
+    ['Mirrors',q(t('mir'))],['Vanity lights',q(t('vl'))],['Bath faucets',q(t('bfaucet'))],['Accessory sets',q(t('acc'))],['Exhaust fans',q(t('exh'))]
+  ]);
+  add('Kitchen plumbing and appliances',[
+    ['Kitchen sink (no new countertop)',q(t('ksinkonly'))],['Kitchen faucets (supply + install)',q(t('kfaucet'))],['Garbage disposals',q(t('disp'))],['Range hoods',q(t('hood'))]
+  ]);
+  add('Lights and electrical',[
+    ['4-inch can lights',q(t('cans4'))],['6-inch can lights',q(t('cans6'))],['Can lights, size not set',q(t('cansU'))],['Extra can lights (hallways etc.)',q(n(H.cansextra))],['Total can lights',q(T.cans+n(H.cansextra))],
+    ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets',est(t('outl'),t('outlEst'))],['Switches',est(t('sw'),t('swEst'))],['New circuits',q(t('ckt'))]
+  ]);
+  add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
+
+  /* Add-ons */
+  J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){
+    var f=r.f,re=roofEst(),sq=n(f.sq)||(re?re.order:0);
+    add(r.name||'Roof',[
+      ['Roof squares',n(f.sq)?fmt(n(f.sq),1):(re?'about '+fmt(re.order,1)+' (estimated)':'')],
+      ['Estimate basis',!n(f.sq)&&re?fmt(re.foot,0)+' sq ft footprint, '+re.rise+'/12 pitch, 10% overhang, 10% waste':''],
+      ['Layers to tear off',f.ly||''],['Decking repair',q(n(f.deck),'sheets')],
+      ['Note',sq?'':'Enter squares or the house square footage']
+    ]);
+  });
+  J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
+    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
+  });
+  if(hall) add('Hallway allowance',[
+    ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
+    ['Baseboard',fmt(hb,0)+' lin ft'+(n(H.hallbb)?'':' (typical)')],
+    ['Wall paint',fmt(hwl,0)+' sq ft'+(n(H.hallwall)?'':' (typical)')]
+  ]);
+  add('Overview',[['Rooms in walkthrough',q(J.rooms.length)]]);
+  return g;
+}
+function jobTitle(){return J.job.addr||J.job.client||'New job'}
+function buildReport(){
+  var blocks=[];
+  blocks.push({title:'Materials to price',cls:'mat',groups:takeoff()});
+  blocks.push({title:'Job',groups:describe(jobSecs(),J.job)});
+  blocks.push({title:'General scope',groups:describe(houseSecs(),J.house)});
+  J.rooms.forEach(function(r){blocks.push({title:(r.name||TYPES[r.type])+(r.up?' (upstairs)':''),groups:describe(roomSecs(r.type),r.f)})});
+  var sub=[J.job.client&&J.job.addr?J.job.client:'',J.job.date?fmtDate(J.job.date):'',J.job.phone||'',J.job.email||''].filter(Boolean).join('   |   ');
+  return {title:jobTitle(),sub:sub,blocks:blocks};
+}
+
+/* ---------- saving ---------- */
+function setSave(t){$('#save').textContent=t}
+function dirty(){
+  if(!J) return;
+  J.updated=Date.now();
+  setSave('Saving...');
+  clearTimeout(tm);tm=setTimeout(flush,700);
+}
+async function flush(){
+  if(!J) return;
+  clearTimeout(tm);
+  if(writing){again=true;return}
+  writing=true;
+  var snap=JSON.stringify(J),obj=JSON.parse(snap),good=true;
+  LS.set('wt-job-'+obj.id,snap);store.set(obj.id,obj);
+  if(dbh){try{await dbh.doc('jobs/'+obj.id).set(JSON.parse(snap))}catch(e){good=false}}
+  writing=false;
+  setSave(dbh&&good?'Saved':'Saved on this device');
+  if(again){again=false;flush()}
+}
+function delJob(id){
+  store.delete(id);LS.del('wt-job-'+id);
+  if(dbh){try{dbh.doc('jobs/'+id).delete().catch(function(){})}catch(e){}}
+  renderJobs();
+}
+
+/* ---------- views ---------- */
+function renderJobs(){
+  var list=Array.from(store.values()).sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+  $('#v-jobs').innerHTML='<div class="hero"><h1>Your jobs</h1><p>One page per house. Start a new job when you get there. Everything saves as you type.</p></div>'
+   +'<button class="btn" type="button" data-act="newjob">+ New job</button>'
+   +(list.length?'<div class="jlist">'+list.map(function(j){
+      var t=(j.job&&(j.job.addr||j.job.client))||'Untitled job';
+      var sub=[j.job&&j.job.addr&&j.job.client?j.job.client:'',j.job&&j.job.date?fmtDate(j.job.date):'',j.rooms.length+' rooms'].filter(Boolean).join(' · ');
+      return '<div class="jcard"><button class="jopen" type="button" data-act="openjob" data-id="'+j.id+'"><b>'+esc(t)+'</b><span>'+esc(sub)+'</span></button><button class="jdel" type="button" data-act="deljob" data-id="'+j.id+'">Delete</button></div>';
+    }).join('')+'</div>':'<p class="empty">No walkthroughs yet.</p>');
+}
+function renderRooms(){
+  $('#v-rooms').innerHTML='<div class="hero"><h1>Rooms</h1><p>Tap a room and work down the page. Add more rooms as you walk.</p></div>'
+   +'<div class="rlist">'+J.rooms.map(function(r){
+      var sf=roomSF(r.f),meta=[TYPES[r.type],r.up?'Upstairs':'',sf?fmt(sf,0)+' sq ft':''].filter(Boolean).join(' · ');
+      return '<button class="rrow" type="button" data-act="openroom" data-id="'+r.id+'"><span><b>'+esc(r.name||TYPES[r.type])+'</b><small>'+esc(meta)+'</small></span><span class="rr"><span class="pill'+(answered(r)?'':' off')+'">'+(answered(r)?answered(r)+' answered':'Not started')+'</span><i>&#8250;</i></span></button>';
+    }).join('')+'</div>'
+   +'<div class="sec"><h3>Add a room</h3><div class="presets">'+PRESETS.map(function(p,i){return '<button type="button" data-act="addroom" data-p="'+i+'">'+esc(p[0])+'</button>'}).join('')+'</div></div>'
+   +'<div class="sec"><h3>Add-ons</h3><div class="presets">'+ADDONS.map(function(p,i){return '<button type="button" data-act="addaddon" data-p="'+i+'">'+esc(p[0])+'</button>'}).join('')+'</div></div>';
+}
+function syncRoomsFromCounts(){
+  if(!J) return;
+  var beds=Math.round(n(J.job.beds)), baths=Math.round(n(J.job.fullbaths)), halfs=Math.round(n(J.job.halfbaths)), changed=false, jb=J.job;
+  /* remember how many rooms were already created, so deleting or renaming a room never brings it back */
+  if(jb._sb==null){var mb=0;J.rooms.forEach(function(r){var m=r.type==='room'&&/^Bedroom (\d+)$/.exec(r.name||'');if(m) mb=Math.max(mb,+m[1])});jb._sb=mb;changed=true}
+  if(jb._sa==null){jb._sa=J.rooms.filter(function(r){return r.type==='bath'&&!/^Half bath/.test(r.name||'')}).length;changed=true}
+  if(jb._sh==null){jb._sh=J.rooms.filter(function(r){return r.type==='bath'&&/^Half bath/.test(r.name||'')}).length;changed=true}
+  for(var i=jb._sa+1;i<=baths;i++){var fb=mkRoom('bath','Bathroom '+i);fb.f.btype='full';J.rooms.push(fb);changed=true}
+  for(var h=jb._sh+1;h<=halfs;h++){var hb2=mkRoom('bath','Half bath '+h);hb2.f.btype='half';J.rooms.push(hb2);changed=true}
+  if(halfs>jb._sh) jb._sh=halfs;
+  if(baths>jb._sa) jb._sa=baths;
+  for(var j=jb._sb+1;j<=beds;j++){J.rooms.push(mkRoom('room','Bedroom '+j));changed=true}
+  if(beds>jb._sb) jb._sb=beds;
+  if(changed) dirty();
+}
+function renderRoom(){
+  var r=curRoom();if(!r){go('rooms');return}
+  var idx=J.rooms.indexOf(r),next=J.rooms[idx+1],v=$('#v-room');
+  v.innerHTML='<div class="sec"><label><span class="lab">Room name</span><span class="in"><input id="roomname" autocomplete="off"></span></label>'+(['2','3'].indexOf(J.job.stories)>=0?'<label class="chk upl"><input type="checkbox" id="roomup"><span>Upstairs</span></label>':'')+'</div>'
+   +'<div class="form" data-scope="room" data-rid="'+r.id+'"></div>'
+   +'<div class="foot">'+(next?'<button class="btn" type="button" data-act="openroom" data-id="'+next.id+'">Next: '+esc(next.name||TYPES[next.type])+' &#8250;</button>':'<button class="btn" type="button" data-act="gosum">Done: see summary</button>')
+   +'<button class="btn alt danger" type="button" data-act="delroom" data-id="'+r.id+'">Delete this room</button></div>';
+  $('#roomname').value=r.name||'';
+  var ru=$('#roomup');if(ru) ru.checked=!!r.up;
+  mount($('.form',v),roomSecs(r.type),r.f,'r'+r.id);
+}
+function renderSum(){
+  var rep=buildReport(),html='<div class="hero"><h1>Summary</h1><p>Built from what you entered. Use it to price materials and write the proposal.</p></div>';
+  html+='<button class="btn alt" type="button" data-act="copy">Copy as text</button>'
+      +'<button class="btn" id="pdfbtn" type="button" data-act="pdf"'+(dlh?'':' hidden')+'>Save as PDF</button>'
+      +'<p class="note" id="pdfnote"'+(dlh?' hidden':'')+'>Saving a PDF works when this page is open inside Claude.</p>';
+  var any=false;
+  rep.blocks.forEach(function(b){
+    if(!b.groups.length) return;
+    any=true;
+    html+='<section class="sec '+(b.cls||'')+'"><h3>'+esc(b.title)+'</h3>'+b.groups.map(function(g){
+      return '<h4>'+esc(g.title)+'</h4><dl>'+g.lines.map(function(l){return '<dt>'+esc(l[0])+'</dt><dd>'+esc(l[1])+'</dd>'}).join('')+'</dl>';
+    }).join('')+'</section>';
+  });
+  if(!any) html+='<p class="empty">Nothing entered yet. Fill in the rooms and this page builds itself.</p>';
+  $('#v-sum').innerHTML=html;
+}
+function setTop(){
+  var t1='Job Walkthrough',t2='';
+  if(view!=='jobs'&&J){
+    if(view==='room'){var r=curRoom();t1=r?(r.name||'Room'):'Room';t2=jobTitle()}
+    else{t1=jobTitle();t2={job:'Job info',rooms:'Rooms',house:'Whole house',sum:'Summary'}[view]}
+  }
+  $('#t1').textContent=t1;$('#t2').textContent=t2;
+  $('#back').hidden=view==='jobs';
+  renderTabs();
+}
+function renderTabs(){
+  var box=$('#tabsin');if(!box||!J) return;
+  var h='<button type="button" data-go="job">Job</button><button type="button" data-go="house">House</button>';
+  J.rooms.forEach(function(r){h+='<button type="button" data-act="openroom" data-id="'+r.id+'">'+esc(r.name||TYPES[r.type])+'</button>'});
+  h+='<button type="button" class="tabadd" data-go="rooms">+ Rooms</button><button type="button" data-go="sum">Summary</button>';
+  box.innerHTML=h;
+  var cur=null;
+  $$('button',box).forEach(function(b){
+    var on=view==='room'?(b.dataset.id===arg):(b.dataset.go===view);
+    b.setAttribute('aria-current',String(on));if(on) cur=b;
+  });
+  if(cur){try{box.scrollLeft=Math.max(0,cur.offsetLeft-box.clientWidth/2+cur.offsetWidth/2)}catch(e){}}
+}
+function sortRooms(){
+  if(!J||!J.rooms) return;
+  var rs=J.rooms,liv=null,bed=null,bath=null;
+  rs.forEach(function(r){
+    if(!liv&&r.type==='room'&&/living/i.test(r.name||'')) liv=r;
+    if(!bed&&r.type==='room'&&/bed/i.test(r.name||'')) bed=r;
+    if(!bath&&r.type==='bath') bath=r;
+  });
+  var rank=function(r){
+    if(r.type==='kitchen') return 0;
+    if(r===liv) return 1;
+    if(r===bed) return 2;
+    if(r===bath) return 3;
+    if(r.type==='room'&&/bed/i.test(r.name||'')) return 4;
+    if(r.type==='bath') return 5;
+    return 6;
+  };
+  var sorted=rs.map(function(r,i){return {r:r,i:i,k:rank(r)}}).sort(function(a,b){return a.k-b.k||a.i-b.i}).map(function(x){return x.r});
+  if(sorted.some(function(r,i){return r!==rs[i]})){J.rooms=sorted;dirty()}
+}
+function go(v,a){
+  if(J&&v!=='jobs') sortRooms();
+  view=v;arg=a==null?arg:a;
+  ['jobs','job','rooms','room','house','sum'].forEach(function(x){$('#v-'+x).hidden=x!==v});
+  $('#tabs').hidden=v==='jobs';
+  if(v==='jobs') renderJobs();
+  else if(v==='job'){
+    $('#v-job').innerHTML='<div class="form" data-scope="job"></div><div class="foot"><button class="btn" type="button" data-go="rooms">Next: Rooms &#8250;</button></div>';
+    mount($('#v-job .form'),jobSecs(),J.job,'job');
+  }
+  else if(v==='rooms'){syncRoomsFromCounts();sortRooms();renderRooms();renderTabs()}
+  else if(v==='room') renderRoom();
+  else if(v==='house'){
+    $('#v-house').innerHTML='<div class="form" data-scope="house"></div><div class="foot"><button class="btn" type="button" data-go="sum">Next: Summary &#8250;</button></div>';
+    mount($('#v-house .form'),houseSecs(),J.house,'house');
+  }
+  else if(v==='sum') renderSum();
+  setTop();window.scrollTo(0,0);
+}
+var toastT=null;
+function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2800)}
+
+/* ---------- copy as text ---------- */
+function reportText(){
+  var rep=buildReport(),o=[rep.title.toUpperCase()];
+  if(rep.sub) o.push(rep.sub);
+  rep.blocks.forEach(function(b){
+    if(!b.groups.length) return;
+    o.push('','== '+b.title.toUpperCase()+' ==');
+    b.groups.forEach(function(g){o.push('',g.title+':');g.lines.forEach(function(l){o.push('  '+l[0]+': '+String(l[1]).replace(/\n/g,'; '))})});
+  });
+  return o.join('\n');
+}
+async function copyReport(){
+  var t=reportText();
+  try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into Claude or your proposal.');return}catch(e){}
+  try{var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.select();var done=document.execCommand('copy');document.body.removeChild(ta);toast(done?'Copied. Paste it into Claude or your proposal.':'Could not copy.')}
+  catch(e){toast('Could not copy.')}
+}
+
+/* ---------- PDF ---------- */
+function pdfSafe(s){return String(s).replace(/[→]/g,'to').replace(/[≈]/g,'~').replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/·/g,'|').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF]/g,'')}
+async function makePDF(){
+  if(!window.jspdf){toast('The PDF tool did not load. Check your connection.');return}
+  if(!dlh){toast('Saving is not available in this view.');return}
+  var rep=buildReport(),jsPDF=window.jspdf.jsPDF,doc=new jsPDF({unit:'pt',format:'letter'});
+  var W=612,H=792,M=46,LW=170,y=0,P=pdfSafe;
+  doc.setFillColor(20,38,63);doc.rect(0,0,W,96,'F');
+  doc.setFillColor(216,184,120);doc.rect(0,96,W,5,'F');
+  doc.setTextColor(238,242,247);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('JOB WALKTHROUGH',M,32);
+  doc.setFontSize(20);doc.text(doc.splitTextToSize(P(rep.title),W-2*M)[0],M,58);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(doc.splitTextToSize(P(rep.sub),W-2*M)[0]||'',M,80);
+  y=128;
+  var need=function(h){if(y+h>H-56){doc.addPage();y=M+6}};
+  rep.blocks.forEach(function(b){
+    if(!b.groups.length) return;
+    need(70);
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(34,56,74);doc.text(P(b.title).toUpperCase(),M,y);
+    y+=7;doc.setDrawColor(18,35,58);doc.setLineWidth(1.2);doc.line(M,y,W-M,y);y+=17;
+    b.groups.forEach(function(g){
+      need(44);
+      doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(80,98,124);doc.text(P(g.title).toUpperCase(),M,y);y+=14;
+      g.lines.forEach(function(l){
+        doc.setFont('helvetica','bold');doc.setFontSize(10);
+        var kl=doc.splitTextToSize(P(l[0]),LW-10);
+        doc.setFont('helvetica','normal');
+        var vl=[];P(l[1]).split('\n').forEach(function(s){doc.splitTextToSize(s,W-2*M-LW).forEach(function(x){vl.push(x)})});
+        var h=Math.max(kl.length,vl.length)*13;need(h+4);
+        doc.setFont('helvetica','bold');doc.setTextColor(18,35,58);doc.text(kl,M,y);
+        doc.setFont('helvetica','normal');doc.text(vl,M+LW,y);
+        y+=h+4;
+      });
+      y+=6;
+    });
+    y+=8;
+  });
+  var pages=doc.getNumberOfPages();
+  for(var i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,98,124);doc.text(P(rep.title)+'  |  page '+i+' of '+pages,M,H-26)}
+  var name=('Walkthrough - '+rep.title).replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,90)+'.pdf';
+  try{await dlh.save({filename:name,data:doc.output('arraybuffer')});toast('PDF ready')}
+  catch(e){if(e&&e.code==='declined') return;toast('Could not save the PDF.')}
+}
+
+/* ---------- events ---------- */
+function onInput(e){
+  var t=e.target;if(!J||!t||!t.matches) return;
+  if(t.id==='roomname'){var r=curRoom();if(r){r.name=t.value;setTop();dirty()}return}
+  if(t.id==='roomup'){var r2=curRoom();if(r2){r2.up=t.checked;dirty()}return}
+  var root=t.closest('[data-scope]');if(!root) return;
+  var d=dataOf(root);if(!d) return;
+  if(t.matches('[data-r]')){
+    var box=t.closest('.rows'),wrap=box.closest('[data-i]'),def=root._defs&&root._defs[+wrap.dataset.i];
+    var k=box.dataset.f,arr=d[k]||(d[k]=[]),i=+t.closest('.row').dataset.idx;
+    var row=(arr[i]=arr[i]||{});
+    row[t.dataset.r]=t.value;
+    if(def&&def.onRowChange){
+      def.onRowChange(row,t.dataset.r);
+      var rowEl=t.closest('.row');
+      def.cols.forEach(function(c){var inp=rowEl.querySelector('[data-r="'+c.k+'"]');if(inp&&inp!==t) inp.value=row[c.k]==null?'':row[c.k]});
+    }
+    if(row.own){var tg=t.closest('.row').querySelector('.rlink');if(tg) tg.textContent='Edited by hand'}
+    if(def&&def.after) rerows(root,def.after(d));
+  }else if(t.matches('[data-f]')&&!t.matches('.seg,.rows')){d[t.dataset.f]=t.type==='checkbox'?(t.checked?'1':''):t.value}
+  else return;
+  refresh(root);dirty();
+}
+function rerows(root,keys){
+  var d=dataOf(root);
+  (keys||[]).forEach(function(k){var box=$('.rows[data-f="'+k+'"]',root);if(!box) return;var w=box.closest('[data-i]'),def=root._defs[+w.dataset.i];renderRows(box,def,d[k]||[],root._pre)});
+}
+document.addEventListener('input',onInput);
+document.addEventListener('change',onInput);
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b) return;
+  if(b.id==='back'){go(view==='room'?'rooms':'jobs');return}
+  if(b.dataset.go){if(J) go(b.dataset.go);return}
+  if(b.dataset.v!==undefined&&b.closest('.seg')){
+    var seg=b.closest('.seg'),root=seg.closest('[data-scope]'),d=root&&dataOf(root);if(!d) return;
+    var k=seg.dataset.f,v=b.dataset.v,sw=seg.closest('[data-i]'),sdef=root._defs&&sw&&root._defs[+sw.dataset.i];
+    if(seg.hasAttribute('data-multi')){var a=Array.isArray(d[k])?d[k].slice():[],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);d[k]=a}
+    else d[k]=d[k]===v?'':v;
+    if(sdef&&sdef.onSet) sdef.onSet(d);
+    refresh(root);dirty();return;
+  }
+  if(b.dataset.add){
+    var wrap=b.closest('.f'),rt=wrap.closest('[data-scope]'),dd=dataOf(rt),key=b.dataset.add;
+    var def=rt._defs[+wrap.dataset.i],newRow={};
+    if(def&&def.newRow) def.newRow(newRow);
+    dd[key]=(dd[key]||[]).concat([newRow]);
+    renderRows($('.rows',wrap),def,dd[key],rt._pre);
+    if(def&&def.after) rerows(rt,def.after(dd));
+    refresh(rt);dirty();return;
+  }
+  if(b.dataset.del!==undefined){
+    var w2=b.closest('.f'),rt2=w2.closest('[data-scope]'),d2=dataOf(rt2),key2=$('.rows',w2).dataset.f;
+    var def2=rt2._defs[+w2.dataset.i],gone=d2[key2][+b.dataset.del];
+    if(def2&&def2.onDel) def2.onDel(d2,gone);
+    d2[key2].splice(+b.dataset.del,1);
+    renderRows($('.rows',w2),def2,d2[key2],rt2._pre);
+    if(def2&&def2.after) rerows(rt2,def2.after(d2));
+    refresh(rt2);dirty();return;
+  }
+  var act=b.dataset.act;if(!act) return;
+  switch(act){
+    case 'newjob': J=newJob();go('job');break;
+    case 'openjob': J=clone(store.get(b.dataset.id));J.job=J.job||{};J.house=J.house||{};J.rooms=J.rooms||[];migrate(J);go('job');break;
+    case 'deljob':
+      if(b.dataset.armed){delJob(b.dataset.id)}
+      else{b.dataset.armed='1';b.textContent='Tap again';setTimeout(function(){if(b.isConnected){delete b.dataset.armed;b.textContent='Delete'}},3000)}
+      break;
+    case 'openroom': go('room',b.dataset.id);break;
+    case 'addroom':
+      var p=PRESETS[+b.dataset.p],cnt=J.rooms.filter(function(r){return (r.name||'').toLowerCase().indexOf(p[0].toLowerCase())===0}).length;
+      var room=mkRoom(p[1],cnt?p[0]+' '+(cnt+1):p[0]);J.rooms.push(room);dirty();go('room',room.id);break;
+    case 'addaddon':
+      var pa=ADDONS[+b.dataset.p],cnt2=J.rooms.filter(function(r){return r.type===pa[1]}).length;
+      var aroom=mkRoom(pa[1],cnt2?pa[0]+' '+(cnt2+1):pa[0]);J.rooms.push(aroom);dirty();go('room',aroom.id);break;
+    case 'delroom':
+      if(b.dataset.armed){J.rooms=J.rooms.filter(function(r){return r.id!==b.dataset.id});dirty();go('rooms')}
+      else{b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(function(){if(b.isConnected){delete b.dataset.armed;b.textContent='Delete this room'}},3000)}
+      break;
+    case 'gosum': go('sum');break;
+    case 'pdf': makePDF();break;
+    case 'copy': copyReport();break;
+  }
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&J&&store.has(J.id)) flush()});
+window.addEventListener('pagehide',function(){if(J&&store.has(J.id)) flush()});
+
+/* ---------- drag / wheel scrolling for the bottom bar ---------- */
+(function(){
+  var bx=null,sx=0,sl=0,moved=false,suppress=false;
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target.closest&&e.target.closest('#tabsin');
+    if(!t||e.pointerType!=='mouse'||e.button!==0) return;
+    bx=t;sx=e.clientX;sl=t.scrollLeft;moved=false;
+  });
+  document.addEventListener('pointermove',function(e){
+    if(!bx) return;
+    var dx=e.clientX-sx;
+    if(!moved&&Math.abs(dx)>4){moved=true;bx.classList.add('drag')}
+    if(moved) bx.scrollLeft=sl-dx;
+  });
+  function end(){
+    if(!bx) return;
+    bx.classList.remove('drag');
+    if(moved){suppress=true;setTimeout(function(){suppress=false},0)}
+    bx=null;
+  }
+  document.addEventListener('pointerup',end);
+  document.addEventListener('pointercancel',end);
+  document.addEventListener('click',function(e){
+    if(suppress&&e.target.closest&&e.target.closest('#tabsin')){e.stopPropagation();e.preventDefault()}
+  },true);
+  document.addEventListener('wheel',function(e){
+    var t=e.target.closest&&e.target.closest('#tabsin');
+    if(t&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){t.scrollLeft+=e.deltaY;e.preventDefault()}
+  },{passive:false});
+})();
+
+/* ---------- start ---------- */
+LS.keys().forEach(function(k){
+  if(k.indexOf('wt-job-')!==0) return;
+  try{var o=JSON.parse(LS.get(k));if(o&&o.id&&o.rooms) store.set(o.id,o)}catch(e){}
+});
+go('jobs');
+var CL=window.claude;
+if(CL&&CL.use){
+  CL.use('downloads').then(function(d){dlh=d;if(view==='sum'){var b=$('#pdfbtn'),nn=$('#pdfnote');if(b&&d){b.hidden=false;nn.hidden=true}}}).catch(function(){});
+  CL.use('db').then(function(db){
+    if(!db) return;
+    dbh=db;
+    var first=true;
+    db.collection('jobs').onSnapshot(function(snap){
+      var seen={};
+      snap.docs.forEach(function(ds){
+        var d=ds.exists?ds.data():null;if(!d||!d.id) return;
+        seen[d.id]=1;
+        var cur=store.get(d.id);
+        if(!cur||(d.updated||0)>(cur.updated||0)){store.set(d.id,clone(d));LS.set('wt-job-'+d.id,JSON.stringify(d))}
+      });
+      snap.docChanges().forEach(function(c){if(c.type==='removed'){store.delete(c.doc.id);LS.del('wt-job-'+c.doc.id)}});
+      if(first){
+        first=false;
+        var up=Array.from(store.values()).filter(function(j){return !seen[j.id]});
+        (async function(){for(var i=0;i<up.length;i++){try{await db.doc('jobs/'+up[i].id).set(clone(up[i]))}catch(e){}}})();
+      }
+      if(view==='jobs') renderJobs();
+    },function(){});
+  }).catch(function(){});
+}
+})();
+</script>
+
+</body></html>
