@@ -1384,8 +1384,8 @@ function renderRoom(){
 function renderSum(){
   var rep=buildReport(),html='<div class="hero"><h1>Summary</h1><p>Built from what you entered. Use it to price materials and write the proposal.</p></div>';
   html+='<button class="btn alt" type="button" data-act="copy">Copy as text</button>'
-      +'<button class="btn" id="pdfbtn" type="button" data-act="pdf"'+(dlh?'':' hidden')+'>Save as PDF</button>'
-      +'<p class="note" id="pdfnote"'+(dlh?' hidden':'')+'>Saving a PDF works when this page is open inside Claude.</p>';
+      +'<button class="btn" id="pdfbtn" type="button" data-act="pdf">Save as PDF</button>'
+      +'<p class="note" id="pdfnote" hidden></p>';
   var any=false;
   rep.blocks.forEach(function(b){
     if(!b.groups.length) return;
@@ -1481,10 +1481,22 @@ async function copyReport(){
 }
 
 /* ---------- PDF ---------- */
+/* Save the generated PDF. Inside Claude we use the host download API; in a
+   normal browser (the published page, a phone) fall back to a plain blob
+   download, so the button always works instead of being hidden. */
+function savePDF(bytes,name){
+  if(dlh&&dlh.save) return dlh.save({filename:name,data:bytes});
+  var blob=new Blob([bytes],{type:'application/pdf'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download=name; a.rel='noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000);
+  return Promise.resolve();
+}
 function pdfSafe(s){return String(s).replace(/[→]/g,'to').replace(/[≈]/g,'~').replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/·/g,'|').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF]/g,'')}
 async function makePDF(){
   if(!window.jspdf){toast('The PDF tool did not load. Check your connection.');return}
-  if(!dlh){toast('Saving is not available in this view.');return}
   var rep=buildReport(),jsPDF=window.jspdf.jsPDF,doc=new jsPDF({unit:'pt',format:'letter'});
   var W=612,H=792,M=46,LW=170,y=0,P=pdfSafe;
   doc.setFillColor(20,38,63);doc.rect(0,0,W,96,'F');
@@ -1519,7 +1531,7 @@ async function makePDF(){
   var pages=doc.getNumberOfPages();
   for(var i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,98,124);doc.text(P(rep.title)+'  |  page '+i+' of '+pages,M,H-26)}
   var name=('Walkthrough - '+rep.title).replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,90)+'.pdf';
-  try{await dlh.save({filename:name,data:doc.output('arraybuffer')});toast('PDF ready')}
+  try{await savePDF(doc.output('arraybuffer'),name);toast('PDF ready')}
   catch(e){if(e&&e.code==='declined') return;toast('Could not save the PDF.')}
 }
 
@@ -1675,3 +1687,4 @@ if(CL&&CL.use){
 </script>
 
 </body></html>
+<!-- sync test 1797199869 -->
