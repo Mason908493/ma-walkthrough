@@ -324,7 +324,7 @@ function cabFields(when,cw){
   f.push(SUB(F.calc('cbtot','New cabinets',function(d){var t=cabTotal(d);return t?fmt(t,0)+' (assembly + install each)':''},{when:cw||when})));
   f.push(SUB(F.num('cabold','Old cabinets to remove',{unit:'count',when:when,dph:function(d){var t=cabTotal(d);return t?String(t):''},hint:'$25 each to demo and haul off. Blank = same as the new cabinet count.'})));
   f.push(SUB(W(2,F.num('cbtoe','Toe kick sticks',{unit:'count',when:when}))));
-  f.push(SUB(W(2,F.num('cbqr','Quarter round sticks',{unit:'count',when:when}))));
+  f.push(SUB(W(2,F.num('cbqr','Quarter round length',{unit:'lin ft',when:when,hint:'Linear feet, the same as the flooring quarter round. Converted to 8 ft sticks at ceil(LF/8).'}))));
   f.push(SUB(W(2,F.num('cbfill','Filler trim pieces',{unit:'count',when:when}))));
   return f;
 }
@@ -721,7 +721,7 @@ function roomSecs(type){
   ];
 }
 function jobSecs(){return [
-  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date'),F.seg('permit','Are we pulling permits?',YN,{hint:'Yes adds a Permit line (one per permit pulled) to the takeoff.'}),F.seg('clean','Final cleaning needed?',YN,{hint:'Yes adds a final cleaning line, picked from the home\'s total square footage on the Job tab.'})]},
+  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date'),F.seg('permit','Are we pulling permits?',YN,{hint:'Yes adds a Permit line (one per permit pulled) to the takeoff.'}),SUB(F.num('permitn','How many permits',{unit:'count',when:'permit=yes',def:1,hint:'Building + electrical = 2. Defaults to 1.'})),F.seg('clean','Final cleaning needed?',YN,{hint:'Yes adds a final cleaning line, picked from the home\'s total square footage on the Job tab.'})]},
   {title:'Schedule',fields:[
     F.seg('startmode','Estimated start',[['date','Pick a date'],['asap','Start ASAP']]),
     SUB(F.date('startdate','Start date',{when:'startmode=date'})),
@@ -990,7 +990,7 @@ function totals(){
     /* drywall */
     A('dwpatch',n(f.dwpatch));A('dwtex',n(f.dwtex));A('dwsheets',dwSheets(f));
     if(f.dwnew==='frame'){var fa=dwAreas(f);
-      if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n);T.notes.push(nm+': framing ('+fmt(fa.lf)+' lin ft in '+fmt(fa.n,0)+' area(s)) is priced per wall in Framing - Small Walls (per wall)')}
+      if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n)}
       else T.notes.push(nm+': framing marked, but no areas measured')}
     if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)) T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');A('dwretex',n(f.dwretex));
     if(f.popcorn==='yes') A('popsf',rs);
@@ -1024,7 +1024,7 @@ function totals(){
         var cs=rowsSF(f.ctrows),jm=f.ctmat==='Quartz'&&f.ctjumbo==='yes';
         T.ct.push({nm:nm,mat:f.ctmat||'',lvl:f.ctlvl||'',jumbo:jm,sf:cs});
         A('ctdemo',cs?Math.ceil(cs/20):0);
-        if(f.ctsink&&f.ctsink!=='none') A('ksink',1);
+        if(cs&&f.ctsink&&f.ctsink!=='none') A('ksink',1);
         if(!cs){T.ctneed=(T.ctneed||0)+1;T.notes.push(nm+': SQUARE FOOTAGE NEEDS TO BE CALCULATED - countertop not measured, so the countertop price stays at 0')}
         if((f.ctmat==='Quartz'||f.ctmat==='Granite')&&!f.ctlvl) T.notes.push(nm+': pick countertop Level 1 or 2');
       }
@@ -1062,8 +1062,10 @@ function totals(){
       if(f.vanact==='replace'&&(f.vantype==='single'||f.vantype==='double')){
         A(f.vantype==='double'?'van2':'van1',1);
         if(f.vantop==='Quartz'||f.vantop==='Granite'){
-          T.ct.push({nm:nm+' vanity',mat:f.vantop,lvl:f.vantoplvl||'',jumbo:false,sf:vtopSF(f),vanity:true});
-          A('bsinkcut',f.vantype==='double'?2:1);
+          var vsf=vtopSF(f);
+          T.ct.push({nm:nm+' vanity',mat:f.vantop,lvl:f.vantoplvl||'',jumbo:false,sf:vsf,vanity:true});
+          if(vsf) A('bsinkcut',f.vantype==='double'?2:1);
+          else T.notes.push(nm+': vanity top not measured (enter the vanity width), so the sink cutout stays out');
           if(!f.vantoplvl) T.notes.push(nm+': pick vanity top Level 1 or 2');
         }
       }
@@ -1133,7 +1135,7 @@ function totals(){
       var dk=f.kind;
       if(!dk) T.notes.push(nm+': driveway / flatwork - pick the concrete scope (one-car, two-car, per square foot, or sidewalk), or nothing prices');
       else if(dk==='Driveway - per square foot'&&!n(f.sf)) T.notes.push(nm+': driveway priced per square foot - enter the square footage, or the line stays out');
-      else if(dk==='Concrete sidewalk'&&!n(f.sf)&&!n(f.lf)) T.notes.push(nm+': concrete sidewalk - no size entered, so a typical 4 ft x 30 ft run (120 sq ft) is priced; confirm the actual size');
+      else if(dk==='Concrete sidewalk'&&!n(f.sf)&&!n(f.lf)) T.notes.push(nm+': concrete sidewalk - no size entered; the typical 4 ft x 30 ft run (120 sq ft) is NOT priced until you enter the square feet or confirm the size');
     }
     if(r.type==='bath'&&f.plmv==='yes'){A('plmv',1);T.notes.push(nm+': plumbing relocation is on - confirm how many fixtures move (priced per fixture)')}
     /* under-cabinet lighting captured with nothing to count */
@@ -1206,7 +1208,7 @@ function takeoff(){
     ['New cabinets total',t('cabnew')?fmt(t('cabnew'),0)+' (assembly '+fmt(t('cabnew'),0)+', install '+fmt(t('cabnew'),0)+')':''],
     ['Old cabinets to demo and haul off',q(t('cabold'))],
     ['Islands',q(t('isl'))],
-    ['Toe kick sticks',q(t('cbtoe'))],['Quarter round sticks',q(t('cbqr'))],['Filler trim pieces',q(t('cbfill'))],
+    ['Toe kick sticks',q(t('cbtoe'))],['Quarter Round (stick) (Cabinets)',t('cbqr')>0?ceil(t('cbqr')/8)+' stick(s) from '+fmt(t('cbqr'),0)+' lin ft':''] ,['Filler trim pieces',q(t('cbfill'))],
     ['Pulls (+ install each)',q(t('pulls'))],['Knobs (+ install each)',q(t('knobs'))],['Hardware quantity',t('hwref')?'Refer to cabinet order':''],
     ['Cabinet doors to paint',q(t('cdoors'))],['Drawer fronts to paint',q(t('cdraw'))],['Bathroom cabinets to paint',t('bcabpaint')?fmt(t('bcabpaint'),0)+' bathroom(s)':''],
     ['Under-cabinet lighting',t('ucl')?([t('uclruns')?fmt(t('uclruns'),0)+' wire drop(s)':'',t('uclfix')?'about '+fmt(t('uclfix'),0)+' fixture(s)':'',t('uclceil')?'up and over ceiling':''].filter(Boolean).join(', ')||'Yes'):'']
@@ -1249,13 +1251,15 @@ function takeoff(){
     ['Floor tile',waste(tileT)],['Tile install labor',q(tileT,'sq ft')],['Tile thinset bags',tileT>0?String(ceil(tileT*1.1/50)):''],['Tile grout bags',tileT>0?String(ceil(tileT*1.1/100)):''],
     ['Carpet',waste(carT)],
     ['Floor leveler bags (+ labor each)',q(t('lvllvp')+t('lvltile'))],
-    ['Remove carpet or LVP',q(t('remcarpet')+t('remlvp'),'sq ft')],
-    ['Remove tile',remT>0?fmt(remT,0)+' sq ft, '+(remT<150?'use the $300 minimum (under 150 sq ft)':'$2 per sq ft'):''],
+    ['Remove Existing Carpet or LVP (per SF) (LVP demo)',q(t('remlvp'),'sq ft')],
+    ['Remove Existing Carpet or LVP (per SF) (Carpet demo)',q(t('remcarpet'),'sq ft')],
+    ['Remove Existing Tile (per SF) (Tile demo)',remT>0?fmt(remT,0)+' sq ft, '+(remT<150?'use the $300 minimum (under 150 sq ft)':'$2 per sq ft'):''],
+    ['Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',remT>0&&remT<150?'1 (per job)':''],
     ['Remove other flooring (no price yet)',q(t('remother'),'sq ft')],
     ['Square feet from room size',t('flrEst')+t('remEst')>0?'Blank boxes used the room size':''],
     ['Hallway floor (in totals above)',hall&&H.hallflr&&H.hallflr!=='none'?fmt(hs,0)+' sq ft '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr])+(n(H.hallsf)?'':' (typical)'):''],
     ['Transitions',q(n(H.trans),'')],
-    ['Quarter round (per 8 ft stick)',t('qr')>0?ceil(t('qr')/8)+' stick(s) from '+fmt(t('qr'),0)+' lin ft'+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':''):'']
+    ['Quarter Round (stick) (Flooring)',t('qr')>0?ceil(t('qr')/8)+' stick(s) from '+fmt(t('qr'),0)+' lin ft'+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':''):'']
   ]);
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
@@ -1300,9 +1304,10 @@ function takeoff(){
   var sh=t('dwsheets'),retex=t('popsf')+t('dwretex');
   add('Drywall',[
     ['Patch / repair units ($250 each)',q(t('dwpatch'))],['Texture patches ($150 each)',q(t('dwtex'))],
-    ['Framing (priced per wall)',t('frlf')?fmt(t('frlf'))+' lin ft in '+fmt(t('frareas'),0)+' area(s)':''],
+    ['Framing — WALL COUNT (the priced quantity)',t('frareas')>0?fmt(t('frareas'),0)+' wall(s) x Framing Labor — Small Wall or Pantry (per wall)':''],
+    ['Framing — run length (NOT the priced quantity)',t('frlf')?fmt(t('frlf'))+' lin ft across '+fmt(t('frareas'),0)+' area(s)':''],
     ['Studs, 16 in on center',q(t('frstuds'))],['Plate lumber (bottom + double top)',t('frplates')?fmt(t('frplates'),0)+' lin ft':''],
-    ['Framing group',t('frlf')?'Framing - Small Walls (per wall), priced by the wall count':''],
+    ['Framing group',t('frareas')>0?'Framing — Small Walls (per wall), priced by the wall count':''],
     ['New sheetrock sheets (hang, tape, float, texture)',q(sh)],
     ['Sheet materials',sh>0?'tape '+ceil(sh/15)+', mud '+ceil(sh/10)+', screws '+ceil(sh/30)+', texture '+ceil(sh/12)+', primer '+ceil(sh/45):''],
     ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
@@ -1376,17 +1381,20 @@ function takeoff(){
   ]);
   add('Lights and electrical',[
     ['4-inch can lights',q(t('cans4'))],['6-inch can lights',q(t('cans6'))],['Can lights, size not set',q(t('cansU'))],['Extra can lights (hallways etc.)',q(n(H.cansextra))],['Total can lights',q(T.cans+n(H.cansextra))],
-    ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets',est(t('outl'),t('outlEst'))],['Switches',est(t('sw'),t('swEst'))],['New circuits',q(t('ckt'))]
+    ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets (device count)',est(t('outl'),t('outlEst'))+(t('outl')>0?' = '+ceil(t('outl')/10)+' x 10-pack':''),],['Switches (device count)',est(t('sw'),t('swEst'))+(t('sw')>0?' = '+ceil(t('sw')/10)+' x 10-pack':''),],['New circuits',q(t('ckt'))]
   ]);
   add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
-  add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?'1':'']]);
+  add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?String(n(jb.permitn)||1):'']]);
 
   /* Final cleaning: the operator answers Yes/No on the Job tab; the tier is picked from the home's
      square footage (job.sqft). No square footage = no guess: the line stays out and a CHECK is raised. */
   var cleanTier=function(sf){
+    /* Each boundary belongs to the band whose label names it as the lower edge, so no size is
+       described by a band whose top edge equals it. A 1,500 sq ft home is "1,500 to 2,000", not
+       "1,000 to 1,500". The top band keeps its catalogue label "over 3,000". */
     if(sf<1000) return 'Final Cleaning - under 1,000 sq ft';
-    if(sf<=1500) return 'Final Cleaning - 1,000 to 1,500 sq ft';
-    if(sf<=2000) return 'Final Cleaning - 1,500 to 2,000 sq ft';
+    if(sf<1500) return 'Final Cleaning - 1,000 to 1,500 sq ft';
+    if(sf<2000) return 'Final Cleaning - 1,500 to 2,000 sq ft';
     if(sf<=3000) return 'Final Cleaning - 2,000 to 3,000 sq ft';
     return 'Final Cleaning - over 3,000 sq ft';
   };
@@ -1432,9 +1440,22 @@ function takeoff(){
     else if(dk==='Driveway - per square foot'){ if(n(f.sf)) L.push(['Concrete Driveway - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']); }
     else if(dk==='Concrete sidewalk'){
       if(n(f.sf)) L.push(['Concrete Sidewalk - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']);
-      else L.push(['Concrete Sidewalk - typical run (sub)','1'+(n(f.lf)?' ('+fmt(n(f.lf),0)+' lin ft)':' (typical 4 ft x 30 ft run)')]);
+      else if(n(f.lf)) L.push(['Concrete Sidewalk - typical run (sub)','1 ('+fmt(n(f.lf),0)+' lin ft)']);
+      else L.push(['Concrete sidewalk (sub)','SIZE NEEDED - enter the square feet, or confirm the typical 4 ft x 30 ft run, before this is priced']);
     }
     if(L.length) add(r.name||'Driveway',L);
+  });
+
+  /* Covered patio: there is no catalogue carrier, so the price is a custom sub quote - but every
+     measurement the operator typed must still show, so nothing a person entered disappears silently. */
+  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){
+    var f=r.f,L=[];
+    if(n(f.coverlf)) L.push(['Patio cover length',fmt(n(f.coverlf),0)+' lin ft']);
+    if(n(f.postsn)) L.push(['Patio posts',q(n(f.postsn))]);
+    if(n(f.slabsf)) L.push(['Patio slab extension',fmt(n(f.slabsf),0)+' sq ft']);
+    if(f.stain==='yes') L.push(['Patio stain / seal','Yes']);
+    L.push(['Patio price','CUSTOM PRICE NEEDED (get a quote from the sub) - no patio carrier in the library']);
+    add(r.name||'Covered Patio',L);
   });
   if(hall) add('Hallway allowance',[
     ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
@@ -1455,14 +1476,14 @@ function takeoff(){
   /* Exterior: paint, fascia, trim, pressure wash, siding and stone */
   J.rooms.filter(function(r){return r.type==='addon-exterior'}).forEach(function(r){
     var f=r.f,paintSF=f.paint==='yes'?n(f.paintsf):0,extrim=n(f.trim4)+n(f.trim6),L=[];
-    if(paintSF>0){L.push(['Exterior paint labor (per SF paintable)',fmt(paintSF,0)+' sq ft']);L.push(['Exterior paint (gallon, ~1 per 175 SF)',ceil(paintSF/175)+' gal']);L.push(['Exterior paint caulk',ceil(paintSF/100)+' tube(s)'])}
-    if(f.fascia==='yes'){L.push(['Fascia board (per LF)',q(n(f.fascialf),'lin ft')]);L.push(['Fascia replacement labor (per LF)',q(n(f.fascialf),'lin ft')])}
-    if(n(f.trim4)) L.push(['Exterior trim 4 in (per LF)',fmt(n(f.trim4),0)+' lin ft']);
-    if(n(f.trim6)) L.push(['Exterior trim 6 in (per LF)',fmt(n(f.trim6),0)+' lin ft']);
-    if(extrim>0) L.push(['Exterior trim install labor (per LF)',fmt(extrim,0)+' lin ft']);
-    if(f.wash==='yes') L.push(['Pressure wash house','1']);
-    if((f.siding==='repair'||f.siding==='replace')&&n(f.sidingsf)) L.push(['Siding - '+((f.sidingmat||'').toLowerCase()||'material not set'),fmt(n(f.sidingsf),0)+' sq ft'+(f.sidingmat==='Fiber cement'?' (Hardie plank per sq ft)':(f.sidingmat==='Vinyl'?' (vinyl per sq ft)':''))]);
-    if(f.stone==='yes'&&n(f.stonesf)) L.push(['Stone / brick repair',fmt(n(f.stonesf),0)+' sq ft'+(n(f.stonesf)<=10?' (use the 5-10 sq ft price)':' (per SF)')]);
+    if(paintSF>0){L.push(['Exterior Paint Labor (per SF paintable)',fmt(paintSF,0)+' sq ft']);L.push(['Exterior Paint (gallon) — ~1 per 175 SF',ceil(paintSF/175)+' gal']);L.push(['Caulk — Sherwin-Williams 950A (Exterior Paint & Trim)',ceil(paintSF/100)+' tube(s)'])}
+    if(f.fascia==='yes'){L.push(['Fascia Board (per LF)',q(n(f.fascialf),'lin ft')]);L.push(['Fascia Replacement Labor (per LF)',q(n(f.fascialf),'lin ft')])}
+    if(n(f.trim4)) L.push(['Exterior Trim 4" (per LF)',fmt(n(f.trim4),0)+' lin ft']);
+    if(n(f.trim6)) L.push(['Exterior Trim 6" (per LF)',fmt(n(f.trim6),0)+' lin ft']);
+    if(extrim>0) L.push(['Exterior Trim Install Labor (per LF)',fmt(extrim,0)+' lin ft']);
+    if(f.wash==='yes') L.push(['Pressure Wash House','1']);
+    if((f.siding==='repair'||f.siding==='replace')&&n(f.sidingsf)) L.push([(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),fmt(n(f.sidingsf),0)+' sq ft']);
+    if(f.stone==='yes'&&n(f.stonesf)) L.push([(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),n(f.stonesf)<=10?'1 (5-10 sq ft band)':fmt(n(f.stonesf),0)+' sq ft']);
     add(r.name||'Exterior',L);
   });
 
