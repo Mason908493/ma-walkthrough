@@ -678,10 +678,14 @@ function roomSecs(type){
     F.seg('paint','Paint exterior',YN),
     SUB(F.num('paintsf','Paintable area',{unit:'sq ft',when:'paint=yes'})),
     SUB(F.txt('paintcolor','Colors',{when:'paint=yes'})),
-    F.seg('wash','Pressure wash',YN),
     F.seg('stone','Stone or brick repair',YN),
     SUB(F.sel('stonetype','Type',['Stone','Brick'],{when:'stone=yes'})),
     SUB(F.num('stonesf','Repair area',{unit:'sq ft',when:'stone=yes'})),
+    F.area('notes','Notes')
+  ]}];
+  if(type==='addon-pressure') return [{title:'Pressure Washing',fields:[
+    F.seg('pwscope','Scope',[['onecar','One-car driveway (porches included)'],['twocar','Two-car driveway (porches included)'],['exprep','House exterior - prep for paint'],['exchem','House exterior - chemical wash']],{hint:'A specialty add-on. Pick the scope; count any extra surfaces / patios separately. If the exterior of the home is being painted, the prep-for-paint wash is added automatically.'}),
+    F.num('pwextra','Additional surfaces / patios',{unit:'count'}),
     F.area('notes','Notes')
   ]}];
   if(type==='addon-patio') return [{title:'Covered Patio / Structural Exterior',fields:[
@@ -781,9 +785,9 @@ function houseSecs(){return [
 ]}
 
 /* ---------- state ---------- */
-var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on','addon-panel':'Add-on','addon-patio':'Add-on'};
+var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on','addon-panel':'Add-on','addon-patio':'Add-on','addon-pressure':'Add-on'};
 var PRESETS=[['Kitchen','kitchen'],['Bathroom','bath'],['Bedroom','room'],['Living room','room'],['Dining room','room'],['Hallway','room'],['Laundry','room'],['Garage','room'],['General','general']];
-var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior'],['Panel Upgrade','addon-panel'],['Covered Patio','addon-patio']];
+var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior'],['Panel Upgrade','addon-panel'],['Covered Patio','addon-patio'],['Pressure Washing','addon-pressure']];
 var J=null, view='jobs', arg=null, dbh=null, dlh=null, tm=null, writing=false, again=false;
 var store=new Map();
 function mkRoom(type,name){return {id:uid(),type:type,name:name,f:{}}}
@@ -1118,7 +1122,6 @@ function totals(){
       if(f.fascia==='yes'){A('exfascia',n(f.fascialf));if(!n(f.fascialf)) T.notes.push(nm+': fascia replacement is on but no linear feet are entered')}
       A('extrim4',n(f.trim4));A('extrim6',n(f.trim6));
       if(f.paint==='yes'){A('expaint',n(f.paintsf));if(!n(f.paintsf)) T.notes.push(nm+': exterior paint is on but no paintable area is entered, so the paint price stays at 0')}
-      if(f.wash==='yes') A('exwash',1);
       if(f.siding==='repair'||f.siding==='replace'){A('exsiding',n(f.sidingsf));if(!n(f.sidingsf)) T.notes.push(nm+': siding is set but no siding area is entered')}
       if(f.stone==='yes'){A('exstone',n(f.stonesf));if(!n(f.stonesf)) T.notes.push(nm+': stone / brick repair is on but no area is entered')}
     }
@@ -1492,11 +1495,24 @@ function takeoff(){
     if(n(f.trim4)) L.push(['Exterior Trim 4" (per LF)',fmt(n(f.trim4),0)+' lin ft']);
     if(n(f.trim6)) L.push(['Exterior Trim 6" (per LF)',fmt(n(f.trim6),0)+' lin ft']);
     if(extrim>0) L.push(['Exterior Trim Install Labor (per LF)',fmt(extrim,0)+' lin ft']);
-    if(f.wash==='yes') L.push(['Pressure Wash House','1']);
     if((f.siding==='repair'||f.siding==='replace')&&n(f.sidingsf)) L.push([(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),fmt(n(f.sidingsf),0)+' sq ft']);
     if(f.stone==='yes'&&n(f.stonesf)) L.push([(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),n(f.stonesf)<=10?'1 (5-10 sq ft band)':fmt(n(f.stonesf),0)+' sq ft']);
     add(r.name||'Exterior',L);
   });
+
+  /* Pressure Washing: a specialty add-on at the end. The scope picks the priced line; additional
+     surfaces / patios are counted per each. AUTO-ADD: when the exterior of the home is being
+     painted, the prep-for-paint wash is added automatically (nobody has to select it). */
+  var pwScopes={},PW={onecar:'Pressure Wash - One-Car Driveway (porches included)',twocar:'Pressure Wash - Two-Car Driveway (porches included)',exprep:'Pressure Wash - House Exterior, Prep for Paint',exchem:'Pressure Wash - House Exterior, Chemical Wash'};
+  J.rooms.filter(function(r){return r.type==='addon-pressure'}).forEach(function(r){
+    var f=r.f,L=[];
+    if(PW[f.pwscope]){L.push([PW[f.pwscope],'1']);pwScopes[f.pwscope]=1}
+    else T.notes.push((r.name||'Pressure Washing')+': pressure washing - pick the scope (one-car driveway, two-car driveway, house exterior prep, or house exterior chemical wash), or nothing prices');
+    if(n(f.pwextra)) L.push(['Pressure Wash - Additional Surface / Patio (each)',fmt(n(f.pwextra),0)]);
+    if(L.length) add(r.name||'Pressure Washing',L);
+  });
+  var extPainted=J.rooms.some(function(r){return r.type==='addon-exterior'&&r.f.paint==='yes'});
+  if(extPainted&&!pwScopes.exprep) add('Pressure Washing (auto - exterior is being painted)',[['Pressure Wash - House Exterior, Prep for Paint','1']]);
 
   /* AC system */
   J.rooms.filter(function(r){return r.type==='addon-ac'}).forEach(function(r){
