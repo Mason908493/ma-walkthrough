@@ -706,7 +706,7 @@ function roomSecs(type){
   ];
 }
 function jobSecs(){return [
-  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date'),F.seg('permit','Are we pulling permits?',YN,{hint:'Yes adds a Permit line (one per permit pulled) to the takeoff.'})]},
+  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date'),F.seg('permit','Are we pulling permits?',YN,{hint:'Yes adds a Permit line (one per permit pulled) to the takeoff.'}),F.seg('clean','Final cleaning needed?',YN,{hint:'Yes adds a final cleaning line, picked from the home\'s total square footage on the Job tab.'})]},
   {title:'Schedule',fields:[
     F.seg('startmode','Estimated start',[['date','Pick a date'],['asap','Start ASAP']]),
     SUB(F.date('startdate','Start date',{when:'startmode=date'})),
@@ -760,7 +760,7 @@ function houseSecs(){return [
     SUB(F.num('raillf','Rail length',{unit:'lin ft',when:['stairs>0','stairrail=one|both']}))
   ]},
   {title:'Also in scope',fields:[
-    F.multi('other','Tap what applies',[['heater','Water heater'],['insul','Insulation'],['lead','Lead / asbestos test'],['clean','Final cleaning']],{hint:'Roof, gutters and fence are add-ons on the Rooms page. Garage doors go in the General room. Permits are on the Job tab. Electrical panel is the Panel Upgrade add-on. Dump / haul-off is already built into the demo pricing and is added by hand when a job needs it.'}),
+    F.multi('other','Tap what applies',[['heater','Water heater'],['insul','Insulation']],{hint:'Final cleaning is asked on the Job tab. Roof, gutters and fence are add-ons on the Rooms page. Garage doors go in the General room. Permits are on the Job tab. Electrical panel is the Panel Upgrade add-on. Dump / haul-off is already built into the demo pricing and is added by hand when a job needs it.'}),
     F.area('onote','Notes')
   ]}
 ]}
@@ -1122,10 +1122,8 @@ function totals(){
   });
   /* House-tab ALSO IN SCOPE taps */
   var oth=Array.isArray(J.house.other)?J.house.other:[];
-  ['heater','insul','lead','clean','panel'].forEach(function(k){if(oth.indexOf(k)>=0) A(k,1)});
-  if(oth.indexOf('insul')>=0) T.notes.push('Insulation is in scope but the library has no insulation item - add one or price it by hand');
-  if(oth.indexOf('lead')>=0) T.notes.push('Lead / asbestos test is in scope but the library has no item for it - price it by hand');
-  if(oth.indexOf('clean')>=0) T.notes.push('Final cleaning is in scope but the library has no item for it - price it by hand');
+  ['heater','insul','panel'].forEach(function(k){if(oth.indexOf(k)>=0) A(k,1)});
+  if(oth.indexOf('insul')>=0) T.notes.push('Insulation is in scope - a custom price must be obtained from the sub');
   if(oth.indexOf('panel')>=0) T.notes.push('Electrical panel was tapped on the House tab - use the Panel Upgrade add-on on the Rooms page so it prices');
   return T;
 }
@@ -1181,6 +1179,7 @@ function takeoff(){
     chk(jobSecs(),jb,'Job tab');chk(houseSecs(),H,'House tab');
     J.rooms.forEach(function(r){chk(roomSecs(r.type),r.f,(r.name||TYPES[r.type]))});
   })();
+  if(jb.clean==='yes'&&!n(jb.sqft)) T.notes.push('Final cleaning: enter the home\'s total square footage on the Job tab to pick the cleaning tier, or the cleaning line stays out');
   add('Check before pricing',T.notes.map(function(x,i){return [String(i+1),x]}));
 
   /* Cabinets */
@@ -1362,6 +1361,23 @@ function takeoff(){
   ]);
   add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
   add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?'1':'']]);
+
+  /* Final cleaning: the operator answers Yes/No on the Job tab; the tier is picked from the home's
+     square footage (job.sqft). No square footage = no guess: the line stays out and a CHECK is raised. */
+  var cleanTier=function(sf){
+    if(sf<1000) return 'Final Cleaning - under 1,000 sq ft';
+    if(sf<=1500) return 'Final Cleaning - 1,000 to 1,500 sq ft';
+    if(sf<=2000) return 'Final Cleaning - 1,500 to 2,000 sq ft';
+    if(sf<=3000) return 'Final Cleaning - 2,000 to 3,000 sq ft';
+    return 'Final Cleaning - over 3,000 sq ft';
+  };
+  if(jb.clean==='yes'&&n(jb.sqft)) add('Final Cleaning',[['Final cleaning',fmt(n(jb.sqft),0)+' sq ft - '+cleanTier(n(jb.sqft))]]);
+
+  /* ALSO IN SCOPE picks the library cannot price: show them as a visible line, never silently $0 */
+  var oth=Array.isArray(H.other)?H.other:[];
+  var alsoCustom=[];
+  if(oth.indexOf('insul')>=0) alsoCustom.push(['Insulation','CUSTOM PRICE NEEDED (get a quote from the sub)']);
+  add('Also in scope - custom pricing needed',alsoCustom);
 
   /* Add-ons */
   J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){
