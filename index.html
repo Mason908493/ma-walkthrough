@@ -661,7 +661,12 @@ function roomSecs(type){
     SUB(F.num('gates','Gates to replace',{unit:'count',when:'fence=yes'})),
     F.area('notes','General landscaping scope')
   ]}];
-  if(type==='addon-driveway') return [{title:'Driveway',fields:[F.sel('work','Scope',['Repair','Replace','Seal']),F.num('sf','Square feet',{unit:'sq ft'}),F.area('notes','Notes')]}];
+  if(type==='addon-driveway') return [{title:'Driveway / flatwork',fields:[
+    F.sel('kind','Concrete scope',['One-car garage driveway','Two-car garage driveway','Driveway - per square foot','Concrete sidewalk'],{hint:'Driveways and sidewalks are subbed out. Pick the scope; the takeoff prices it from the catalogue.'}),
+    SUB(F.num('sf','Square feet',{unit:'sq ft',when:'kind=Driveway - per square foot|Concrete sidewalk'})),
+    SUB(F.num('lf','Sidewalk length',{unit:'lin ft',when:'kind=Concrete sidewalk',hint:'Leave blank to price a typical 4 ft x 30 ft run (120 sq ft).'})),
+    F.area('notes','Notes')
+  ]}];
   if(type==='addon-exterior') return [{title:'Exterior',fields:[
     F.seg('fascia','Replace fascia',YN),
     SUB(F.num('fascialf','Fascia linear feet',{unit:'lin ft',when:'fascia=yes'})),
@@ -1114,7 +1119,10 @@ function totals(){
     }
     if(r.type==='addon-driveway'){
       A('driveway',1);
-      T.notes.push(nm+': driveway ('+(f.work||'scope not set')+(n(f.sf)?', '+fmt(n(f.sf),0)+' sq ft':'')+') - the library has no driveway item, so price it by hand');
+      var dk=f.kind;
+      if(!dk) T.notes.push(nm+': driveway / flatwork - pick the concrete scope (one-car, two-car, per square foot, or sidewalk), or nothing prices');
+      else if(dk==='Driveway - per square foot'&&!n(f.sf)) T.notes.push(nm+': driveway priced per square foot - enter the square footage, or the line stays out');
+      else if(dk==='Concrete sidewalk'&&!n(f.sf)&&!n(f.lf)) T.notes.push(nm+': concrete sidewalk - no size entered, so a typical 4 ft x 30 ft run (120 sq ft) is priced; confirm the actual size');
     }
     if(r.type==='bath'&&f.plmv==='yes'){A('plmv',1);T.notes.push(nm+': plumbing relocation is on - confirm how many fixtures move (priced per fixture)')}
     /* under-cabinet lighting captured with nothing to count */
@@ -1402,6 +1410,19 @@ function takeoff(){
       ['Count',q(cnt)],
       ['Notes',f.notes||'']
     ]);
+  });
+
+  /* Driveway / flatwork: subbed concrete, priced from the ★ Concrete & Flatwork catalogue group */
+  J.rooms.filter(function(r){return r.type==='addon-driveway'}).forEach(function(r){
+    var f=r.f,dk=f.kind,L=[];
+    if(dk==='One-car garage driveway') L.push(['Driveway - One-Car Garage (concrete, sub)','1']);
+    else if(dk==='Two-car garage driveway') L.push(['Driveway - Two-Car Garage (concrete, sub)','1']);
+    else if(dk==='Driveway - per square foot'){ if(n(f.sf)) L.push(['Concrete Driveway - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']); }
+    else if(dk==='Concrete sidewalk'){
+      if(n(f.sf)) L.push(['Concrete Sidewalk - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']);
+      else L.push(['Concrete Sidewalk - typical run (sub)','1'+(n(f.lf)?' ('+fmt(n(f.lf),0)+' lin ft)':' (typical 4 ft x 30 ft run)')]);
+    }
+    if(L.length) add(r.name||'Driveway',L);
   });
   if(hall) add('Hallway allowance',[
     ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
