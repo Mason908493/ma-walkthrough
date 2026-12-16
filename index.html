@@ -977,10 +977,11 @@ function totals(){
     }
     if(['tile','carpet','lvp','other','glued'].indexOf(f.rem)>=0){
       var rk=f.rem==='glued'?'other':f.rem,rv=n(f.remsf)||rs;A('rem'+rk,rv);if(!n(f.remsf)) A('remEst',rv);
+      if((f.rem==='other'||f.rem==='glued')&&!rv) T.remotherneed=(T.remotherneed||0)+1;
     }
     if(f.bb==='new'){
       var bv=n(f.bblf)||perim(f);T.bb+=bv;if(!n(f.bblf)) A('bbper',bv);
-      if(/^Other/.test(f.bbh||'')) T.notes.push(nm+': baseboard height is not the standard 4 in MDF, needs a custom price');
+      if(/^Other/.test(f.bbh||'')){T.notes.push(nm+': baseboard height is not the standard 4 in MDF, needs a custom price');T.bbhneed=(T.bbhneed||0)+1}
     }
     if(f.qr){var qv=n(f.qrlf)||perim(f);A('qr',qv);if(!n(f.qrlf)) A('qrper',qv)}
     /* paint */
@@ -998,8 +999,8 @@ function totals(){
     A('dwpatch',n(f.dwpatch));A('dwtex',n(f.dwtex));A('dwsheets',dwSheets(f));
     if(f.dwnew==='frame'){var fa=dwAreas(f);
       if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n)}
-      else T.notes.push(nm+': framing marked, but no areas measured')}
-    if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)) T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');A('dwretex',n(f.dwretex));
+      else{T.notes.push(nm+': framing marked, but no areas measured');T.frneed=(T.frneed||0)+1}}
+    if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)){T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');T.dwsheetneed=(T.dwsheetneed||0)+1}A('dwretex',n(f.dwretex));
     if(f.popcorn==='yes') A('popsf',rs);
     if(['light','med','heavy'].indexOf(f.dw)>=0&&!n(f.dwpatch)&&!n(f.dwtex)&&!n(f.dwsheets)&&!n(f.dwretex)) T.notes.push(nm+': old drywall entry ('+({light:'light',med:'medium',heavy:'heavy'}[f.dw])+(n(f.dwsf)?', '+fmt(n(f.dwsf),0)+' sq ft':'')+') needs re-entering as counts');
     if(f.beam==='yes'&&f.beamwork==='clean'){A('beamclean',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
@@ -1018,12 +1019,12 @@ function totals(){
         A('cwlow',wallRun(f,'Lower'));A('cwup',wallRun(f,'Upper'));A('cwtall',(f.cabwalls||[]).filter(function(x){return x.which==='Tall / pantry'}).length);
         if(cabBy(f)==='wall'){
           A('cabbywall',1);
-          if(!(f.cabwalls||[]).length) T.notes.push(nm+': cabinets set to measure by wall, but no walls are measured');
+          if(!(f.cabwalls||[]).length){T.notes.push(nm+': cabinets set to measure by wall, but no walls are measured');T.cabwallneed=(T.cabwallneed||0)+1}
           else T.notes.push(nm+': cabinets measured by wall, so price them from the cabinet layout / order');
         }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
       }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
     }
-    if(r.type==='bath'&&f.bcab==='paint') A('bcabpaint',1);
+    if(r.type==='bath'&&f.bcab==='paint'){A('bcabpaint',1);T.bcabneed=(T.bcabneed||0)+1}
     if(r.type==='kitchen'){
       if(f.cab==='paint'){A('cdoors',n(f.cabdoors));A('cdraw',n(f.cabdrawers))}
       if(f.hw==='new'&&f.hwref) A('hwref',1);
@@ -1034,7 +1035,7 @@ function totals(){
         A('ctdemo',cs?Math.ceil(cs/20):0);
         if(cs&&f.ctsink&&f.ctsink!=='none') A('ksink',1);
         if(!cs){T.ctneed=(T.ctneed||0)+1;T.notes.push(nm+': SQUARE FOOTAGE NEEDS TO BE CALCULATED - countertop not measured, so the countertop price stays at 0')}
-        if((f.ctmat==='Quartz'||f.ctmat==='Granite')&&!f.ctlvl) T.notes.push(nm+': pick countertop Level 1 or 2');
+        else if((f.ctmat==='Quartz'||f.ctmat==='Granite')&&!f.ctlvl){T.notes.push(nm+': pick countertop Level 1 or 2');T.ctlvlneed=(T.ctlvlneed||0)+1}
       }
       if(f.bs==='new'){
         var bss=bsSF(f),bo=Math.max(2,Math.ceil(bss/10));
@@ -1058,12 +1059,16 @@ function totals(){
         A('wtile',n(f.wtile)||(2*n(f.shwD)+n(f.shwW))*n(f.shwH)/144);
         A('shwedge',n(f.shwedge));
         var nn=(f.niche===undefined||f.niche==='')?1:n(f.niche);A('niche',nn);if(nn>0) T.nicherooms.push(nm);
-        if(!n(f.wtile)&&!(n(f.shwW)&&n(f.shwH))) T.notes.push(nm+': shower tile size not measured');
+        if(!n(f.wtile)&&!(n(f.shwW)&&n(f.shwH))){T.notes.push(nm+': shower tile size not measured');T.shneed=(T.shneed||0)+1}
       }
       if(walk){
         A('curb',1);
         if(f.shwpan==='pan') A('pan',1);
-        else{A('drainbase',1);A('ftile',n(f.ftile)||n(f.shwW)*n(f.shwD)/144);if(!f.shwpan) T.notes.push(nm+': pick the shower floor (drain + base or rectangle pan)')}
+        else{
+          A('ftile',n(f.ftile)||n(f.shwW)*n(f.shwD)/144);
+          if(f.shwpan==='drain') A('drainbase',1);
+          else{T.notes.push(nm+': pick the shower floor (drain + base or rectangle pan)');T.shflrneed=(T.shflrneed||0)+1}
+        }
         if(f.bench==='yes') A('bench',1);
         if(f.shwdoor==='yes') A('gd',1);
       }
@@ -1072,13 +1077,14 @@ function totals(){
         if(f.vantop==='Quartz'||f.vantop==='Granite'){
           var vsf=vtopSF(f);
           T.ct.push({nm:nm+' vanity',mat:f.vantop,lvl:f.vantoplvl||'',jumbo:false,sf:vsf,vanity:true});
-          if(vsf) A('bsinkcut',f.vantype==='double'?2:1);
-          else T.notes.push(nm+': vanity top not measured (enter the vanity width), so the sink cutout stays out');
-          if(!f.vantoplvl) T.notes.push(nm+': pick vanity top Level 1 or 2');
+          if(vsf){
+            A('bsinkcut',f.vantype==='double'?2:1);
+            if(!f.vantoplvl){T.notes.push(nm+': pick vanity top Level 1 or 2');T.ctlvlneed=(T.ctlvlneed||0)+1}
+          }else{T.notes.push(nm+': vanity top not measured (enter the vanity width), so the sink cutout stays out');T.vantopneed=(T.vantopneed||0)+1}
         }
       }
       if(f.toilet==='replace') A(f.toiletlvl==='upg'?'toiletU':(f.toiletlvl==='basic'?'toiletB':'toiletX'),1);
-      if(f.toilet==='replace'&&!f.toiletlvl) T.notes.push(nm+': pick toilet Basic or Upgraded');
+      if(f.toilet==='replace'&&!f.toiletlvl){T.notes.push(nm+': pick toilet Basic or Upgraded');T.toiletlvlneed=(T.toiletlvlneed||0)+1}
       if(f.mir==='yes') A('mir',n(f.mircount)||1);
       if(f.vl==='yes') A('vl',n(f.vlcount)||1);
       if(f.bfaucet==='yes') A('bfaucet',n(f.bfaucetn)||1);
@@ -1285,11 +1291,15 @@ function computeTakeoff(){
   var fab={},anyStone=false,slabAgg={},ctTotSF=0;
   var ctLines=T.ct.map(function(c){
     var stone=c.mat==='Quartz'||c.mat==='Granite',sl=slabs(c.sf,c.mat,c.jumbo);
-    if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true;
-      var lvl=c.lvl||'1';
-      var slab=c.mat==='Quartz'?(c.jumbo?'Quartz Jumbo Slab — Level ':'Quartz Slab — Level ')+lvl:'Granite Slab — Level '+lvl;
-      slabAgg[slab]=(slabAgg[slab]||0)+c.sf;ctTotSF+=c.sf}
-    return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
+    if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true;ctTotSF+=c.sf;
+      /* FIX B#1 - never guess the slab LEVEL. Only aggregate a slab tier when the level was picked;
+         an unpicked level raises a CHECK (emitted below) and prices NO slab line. */
+      if(c.lvl){
+        var slab=c.mat==='Quartz'?(c.jumbo?'Quartz Jumbo Slab — Level ':'Quartz Slab — Level ')+c.lvl:'Granite Slab — Level '+c.lvl;
+        slabAgg[slab]=(slabAgg[slab]||0)+c.sf;
+      }
+    }
+    return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'LEVEL NOT PICKED - slab tier not priced',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
   });
   add('Countertops',ctLines.concat([
     ['Quartz fabrication and install',fab.Quartz?fmt(fab.Quartz)+' sq ft':(t('ctneed')?'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED':'')],
@@ -1320,7 +1330,13 @@ function computeTakeoff(){
     ['Tile type',t('bsother')?'Not subway tile, needs a custom price':(bsf>0?'Subway 3x6':'')]
   ]);
   if(bsf>0){
-    put('Backsplash','backsplash_sf','Subway Tile (3x6)',bsf*1.1,'sf');
+    /* FIX B#2 - never book Subway tile when the user picked `Other`. Other tile needs a custom price
+       -> raise a CHECK (below) and price NO tile-material line. The labour/material lines still price. */
+    if(t('bsother')>0){
+      chk('Backsplash','Backsplash tile - CUSTOM PRICE NEEDED (not subway)','Other tile selected, so the subway tile line is NOT priced - get a custom tile price','sf');
+    } else {
+      put('Backsplash','backsplash_sf','Subway Tile (3x6)',bsf*1.1,'sf');
+    }
     put('Backsplash','backsplash_sf','Demo Backsplash & Replace Sheetrock — First 20 SF',1,'count');
     if(bsf>20) put('Backsplash','backsplash_sf','Demo & Sheetrock — Each Additional 10 SF (over 20 SF)',ceil((bsf-20)/10),'count');
     put('Backsplash','backsplash_sf',bsf<=20?'Backsplash Tile Labor — Up to 20 SF':'Backsplash Tile Labor — 21 to 40 SF',1,'count');
@@ -1343,7 +1359,7 @@ function computeTakeoff(){
     ['Remove Existing Carpet or LVP (per SF) (Carpet demo)',q(t('remcarpet'),'sq ft')],
     ['Remove Existing Tile (per SF) (Tile demo)',remT>0?fmt(remT,0)+' sq ft, '+(remT<150?'use the $300 minimum (under 150 sq ft)':'$2 per sq ft'):''],
     ['Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',remT>0&&remT<150?'1 (per job)':''],
-    ['Remove other flooring (no price yet)',q(t('remother'),'sq ft')],
+    ['Remove Existing Flooring — Other (per SF)',q(t('remother'),'sq ft')],
     ['Square feet from room size',t('flrEst')+t('remEst')>0?'Blank boxes used the room size':''],
     ['Hallway floor (in totals above)',hall&&H.hallflr&&H.hallflr!=='none'?fmt(hs,0)+' sq ft '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr])+(n(H.hallsf)?'':' (typical)'):''],
     ['Transitions',q(n(H.trans),'')],
@@ -1364,11 +1380,15 @@ function computeTakeoff(){
   put('Flooring','floor_remove_sf','Remove Existing Carpet or LVP (per SF) (Carpet demo)',t('remcarpet'),'sf');
   put('Flooring','floor_remove_sf','Remove Existing Tile (per SF) (Tile demo)',remT,'sf');
   if(remT>0&&remT<150) put('Flooring','floor_remove_sf','Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',1,'count');
+  /* FIX A - `Remove other flooring` (remother: other / glued-down) is WIRED to the live carrier
+     `Remove Existing Flooring — Other (per SF)` ($1.00/$1.43, key floor_remove_sf) at the measured SF.
+     Only a selection with NO square footage raises a CHECK (below). */
+  put('Flooring','floor_remove_sf','Remove Existing Flooring — Other (per SF)',t('remother'),'sf');
   put('Flooring','floor_transition_count','Floor Transition — LVP',n(H.trans),'count');
   put('Flooring','quarter_round_lf','Quarter Round (stick) (Flooring)',t('qr'),'lf');
-  /* FIX 1 - `Remove other flooring` (remother: other / glued-down) had no priced line AND no check,
-     so the scope was invisible. The library has no price for it -> a CHECK. */
-  if(t('remother')>0) chk('Flooring','Remove other flooring - CUSTOM PRICE NEEDED (no catalogue price)','removing flooring the library does not price (other / glued-down), '+fmt(t('remother'),0)+' sq ft - get a price','sf');
+  /* FIX A - only a `Remove other flooring` selection with NO square footage raises a CHECK (the
+     priced line above covers the measured case). */
+  if(t('remotherneed')>0) chk('Flooring','Remove other flooring - SQUARE FOOTAGE NEEDED','removing other / glued-down flooring was selected but no square footage is entered, so the price stays out','sf');
 
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
@@ -1804,6 +1824,20 @@ function computeTakeoff(){
   J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){ if(!r.f.pwork) chk('Main electrical panel','Main electrical panel - PICK THE KIND OF WORK','pick like-for-like / upgrade / meter-main or the panel stays at 0',''); });
   if((anyPaint||H.intscope==='whole')&&paintSF<=0) chk('Interior paint','Interior paint - MEASUREMENT NEEDED','enter the room sizes, or the home square footage on the Job tab, or the paint stays out','sf');
   if(t('ucl')>0&&!t('uclfix')&&!t('uclruns')) chk('Cabinets','Under-cabinet lighting - COUNT NEEDED','ucl is on but neither wire drops nor fixtures are entered','');
+
+  /* FIX C - WITHIN-ROOM GAPS: every scope is either PRICED or CHECKED, never neither.
+     These used to render only on the PDF's CHECK BEFORE PRICING (a T.notes entry) and never reached
+     the budget, so the budget-side hole was invisible. Each now writes a visible $0 BUDGET line. */
+  if(t('ctlvlneed')>0) chk('Countertops','Countertop / vanity top - SLAB LEVEL NEEDED','a quartz/granite top is measured but its level (1 or 2) was not picked, so the slab tier is NOT priced at a guessed level','count');
+  if(t('cabwallneed')>0) chk('Cabinets','Cabinets - WALLS NEEDED (measured by wall)','cabinets are set to be measured by wall but no walls are entered, so no cabinet line is priced - measure the walls or switch to a cabinet count','count');
+  if(t('bcabneed')>0) chk('Bathroom vanities and fixtures','Bathroom cabinets to paint - CUSTOM PRICE NEEDED','bathroom cabinets are marked to paint but the library carries no per-bathroom carrier (the refinish item is per door) - get a price','count');
+  if(t('shneed')>0) chk('Showers and tubs','Shower wall tile - MEASUREMENT NEEDED','shower tile is selected but neither the tile area nor the shower width/height is entered, so the wall tile stays out','sf');
+  if(t('shflrneed')>0) chk('Showers and tubs','Shower floor - PICK THE FLOOR (drain + base or rectangle pan)','a walk-in shower is selected but the floor type is not picked, so the drain/base line is NOT priced at a guessed type','count');
+  if(t('vantopneed')>0) chk('Bathroom vanities and fixtures','Vanity top - MEASUREMENT NEEDED','a quartz/granite vanity top is selected but its length is not entered, so the top and sink cutout stay out','sf');
+  if(t('toiletlvlneed')>0) chk('Bathroom vanities and fixtures','Toilet - PICK THE LEVEL (Basic or Upgraded)','a toilet replacement is selected but Basic/Upgraded is not picked, so the toilet allowance stays out (the install is priced)','count');
+  if(t('frneed')>0) chk('Drywall','Framing - WALL AREAS NEEDED','framing is marked but no wall areas are measured, so the framing line stays out','count');
+  if(t('dwsheetneed')>0) chk('Drywall','New sheetrock - AREAS OR SHEET COUNT NEEDED','new sheetrock is marked but no areas or sheet count is entered, so the sheetrock stays out','count');
+  if(t('bbhneed')>0) chk('Baseboard','Baseboard - CUSTOM HEIGHT PRICE NEEDED','baseboard height is not the standard 4 in MDF, so a custom price is needed for the trim material','lf');
 
   return {groups:g,lines:ML,checks:CK};
 }
