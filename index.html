@@ -684,6 +684,16 @@ function roomSecs(type){
     SUB(F.num('stonesf','Repair area',{unit:'sq ft',when:'stone=yes'})),
     F.area('notes','Notes')
   ]}];
+  if(type==='addon-patio') return [{title:'Covered Patio / Structural Exterior',fields:[
+    F.chk('cover','Patio cover / roof structure'),
+    SUB(F.num('coverlf','Cover linear feet',{unit:'lin ft',when:'cover'})),
+    F.chk('posts','Posts'),
+    SUB(F.num('postsn','How many posts',{unit:'count',when:'posts'})),
+    F.chk('slab','Slab extension'),
+    SUB(F.num('slabsf','Slab area',{unit:'sq ft',when:'slab'})),
+    F.seg('stain','Stain / seal',[['no','No'],['yes','Yes']]),
+    F.area('notes','Notes')
+  ]}];
   if(type==='addon-panel') return [{title:'Main electrical panel',fields:[
     F.seg('pwork','Kind of work',[['like','Like-for-like 200A panel replacement'],['upgrade','100A to 200A service upgrade'],['meter','Outdoor disconnect / meter-main combo']],{hint:'Like-for-like swaps the panel only. A 100A to 200A upgrade adds a new meter base and service entrance. The meter-main combo is an outdoor disconnect.'}),
     SUB(F.num('pcount','How many',{unit:'count',def:1})),
@@ -771,9 +781,9 @@ function houseSecs(){return [
 ]}
 
 /* ---------- state ---------- */
-var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on','addon-panel':'Add-on'};
+var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on','addon-panel':'Add-on','addon-patio':'Add-on'};
 var PRESETS=[['Kitchen','kitchen'],['Bathroom','bath'],['Bedroom','room'],['Living room','room'],['Dining room','room'],['Hallway','room'],['Laundry','room'],['Garage','room'],['General','general']];
-var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior'],['Panel Upgrade','addon-panel']];
+var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior'],['Panel Upgrade','addon-panel'],['Covered Patio','addon-patio']];
 var J=null, view='jobs', arg=null, dbh=null, dlh=null, tm=null, writing=false, again=false;
 var store=new Map();
 function mkRoom(type,name){return {id:uid(),type:type,name:name,f:{}}}
@@ -1073,6 +1083,7 @@ function totals(){
       });
     }
     if(r.type==='addon-panel'&&!f.pwork) T.notes.push(nm+': main electrical panel - pick the kind of work (like-for-like 200A, 100A to 200A upgrade, or meter-main combo), or the panel stays at 0');
+    if(r.type==='addon-patio') T.notes.push(nm+': covered patio / structural exterior - a custom price must be obtained from the sub (patio cover, posts, slab extension, stain)');
     /* electrical only counts when the room is marked for electrical work */
     if(f.elwork==='yes'){
       A('cans4',n(f.cans4));A('cans6',n(f.cans6));A('cansU',n(f.cans));T.cans+=n(f.cans)+n(f.cans4)+n(f.cans6);
@@ -1385,6 +1396,7 @@ function takeoff(){
   var oth=Array.isArray(H.other)?H.other:[];
   var alsoCustom=[];
   if(oth.indexOf('insul')>=0) alsoCustom.push(['Insulation','CUSTOM PRICE NEEDED (get a quote from the sub)']);
+  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){alsoCustom.push(['Covered Patio / Structural Exterior','CUSTOM PRICE NEEDED (get a quote from the sub)'])});
   add('Also in scope - custom pricing needed',alsoCustom);
 
   /* Add-ons */
