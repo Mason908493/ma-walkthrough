@@ -679,6 +679,11 @@ function roomSecs(type){
     SUB(F.num('stonesf','Repair area',{unit:'sq ft',when:'stone=yes'})),
     F.area('notes','Notes')
   ]}];
+  if(type==='addon-panel') return [{title:'Main electrical panel',fields:[
+    F.seg('pwork','Kind of work',[['like','Like-for-like 200A panel replacement'],['upgrade','100A to 200A service upgrade'],['meter','Outdoor disconnect / meter-main combo']],{hint:'Like-for-like swaps the panel only. A 100A to 200A upgrade adds a new meter base and service entrance. The meter-main combo is an outdoor disconnect.'}),
+    SUB(F.num('pcount','How many',{unit:'count',def:1})),
+    F.area('notes','Notes')
+  ]}];
   return [
     S.size(false),
     {title:'Closet',fields:[
@@ -755,15 +760,15 @@ function houseSecs(){return [
     SUB(F.num('raillf','Rail length',{unit:'lin ft',when:['stairs>0','stairrail=one|both']}))
   ]},
   {title:'Also in scope',fields:[
-    F.multi('other','Tap what applies',[['heater','Water heater'],['panel','Electrical panel'],['insul','Insulation'],['permit','Permit needed'],['dumpster','Dumpster'],['lead','Lead / asbestos test'],['clean','Final cleaning']],{hint:'Roof, gutters and fence are add-ons on the Rooms page. Garage doors go in the General room.'}),
+    F.multi('other','Tap what applies',[['heater','Water heater'],['panel','Electrical panel'],['insul','Insulation'],['permit','Permit needed'],['lead','Lead / asbestos test'],['clean','Final cleaning']],{hint:'Roof, gutters and fence are add-ons on the Rooms page. Garage doors go in the General room. Dump / haul-off is already built into the demo pricing and is added by hand when a job needs it.'}),
     F.area('onote','Notes')
   ]}
 ]}
 
 /* ---------- state ---------- */
-var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on'};
+var TYPES={kitchen:'Kitchen',bath:'Bathroom',room:'Room',general:'General','addon-ac':'Add-on','addon-roof':'Add-on','addon-gutters':'Add-on','addon-landscaping':'Add-on','addon-driveway':'Add-on','addon-exterior':'Add-on','addon-panel':'Add-on'};
 var PRESETS=[['Kitchen','kitchen'],['Bathroom','bath'],['Bedroom','room'],['Living room','room'],['Dining room','room'],['Hallway','room'],['Laundry','room'],['Garage','room'],['General','general']];
-var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior']];
+var ADDONS=[['AC System','addon-ac'],['Roof Replace','addon-roof'],['Gutters Replace','addon-gutters'],['Landscaping','addon-landscaping'],['Driveway','addon-driveway'],['Exterior','addon-exterior'],['Panel Upgrade','addon-panel']];
 var J=null, view='jobs', arg=null, dbh=null, dlh=null, tm=null, writing=false, again=false;
 var store=new Map();
 function mkRoom(type,name){return {id:uid(),type:type,name:name,f:{}}}
@@ -970,7 +975,7 @@ function totals(){
     /* drywall */
     A('dwpatch',n(f.dwpatch));A('dwtex',n(f.dwtex));A('dwsheets',dwSheets(f));
     if(f.dwnew==='frame'){var fa=dwAreas(f);
-      if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n);T.notes.push(nm+': framing ('+fmt(fa.lf)+' lin ft) needs a price, it is not in the catalog yet')}
+      if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n);T.notes.push(nm+': framing ('+fmt(fa.lf)+' lin ft in '+fmt(fa.n,0)+' area(s)) is priced per wall in Framing - Small Walls (per wall)')}
       else T.notes.push(nm+': framing marked, but no areas measured')}
     if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)) T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');A('dwretex',n(f.dwretex));
     if(f.popcorn==='yes') A('popsf',rs);
@@ -1062,6 +1067,7 @@ function totals(){
         else doorAdd(x,x.kind);
       });
     }
+    if(r.type==='addon-panel'&&!f.pwork) T.notes.push(nm+': main electrical panel - pick the kind of work (like-for-like 200A, 100A to 200A upgrade, or meter-main combo), or the panel stays at 0');
     /* electrical only counts when the room is marked for electrical work */
     if(f.elwork==='yes'){
       A('cans4',n(f.cans4));A('cans6',n(f.cans6));A('cansU',n(f.cans));T.cans+=n(f.cans)+n(f.cans4)+n(f.cans6);
@@ -1228,8 +1234,9 @@ function takeoff(){
   var sh=t('dwsheets'),retex=t('popsf')+t('dwretex');
   add('Drywall',[
     ['Patch / repair units ($250 each)',q(t('dwpatch'))],['Texture patches ($150 each)',q(t('dwtex'))],
-    ['Framing (needs a price)',t('frlf')?fmt(t('frlf'))+' lin ft in '+fmt(t('frareas'),0)+' area(s)':''],
+    ['Framing (priced per wall)',t('frlf')?fmt(t('frlf'))+' lin ft in '+fmt(t('frareas'),0)+' area(s)':''],
     ['Studs, 16 in on center',q(t('frstuds'))],['Plate lumber (bottom + double top)',t('frplates')?fmt(t('frplates'),0)+' lin ft':''],
+    ['Framing group',t('frlf')?'Framing - Small Walls (per wall), priced by the wall count':''],
     ['New sheetrock sheets (hang, tape, float, texture)',q(sh)],
     ['Sheet materials',sh>0?'tape '+ceil(sh/15)+', mud '+ceil(sh/10)+', screws '+ceil(sh/30)+', texture '+ceil(sh/12)+', primer '+ceil(sh/45):''],
     ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
@@ -1316,6 +1323,17 @@ function takeoff(){
   });
   J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
     add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
+  });
+  J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){
+    var f=r.f,cnt=n(f.pcount)||1;
+    var WK={like:'Like-for-like 200A panel replacement',upgrade:'100A to 200A service upgrade',meter:'Outdoor disconnect / meter-main combo'};
+    var CAT={like:'Electrical Panel Replacement - 200A (like-for-like)',upgrade:'Electrical Service Upgrade - 100A to 200A (meter base + service entrance)',meter:'Outdoor Disconnect / Meter-Main Combo (2023 NEC)'};
+    add(r.name||'Main electrical panel',[
+      ['Kind of work',WK[f.pwork]||'Not picked'],
+      ['Catalog item',CAT[f.pwork]||'Pick the kind of work'],
+      ['Count',q(cnt)],
+      ['Notes',f.notes||'']
+    ]);
   });
   if(hall) add('Hallway allowance',[
     ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
