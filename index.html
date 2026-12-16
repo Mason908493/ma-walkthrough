@@ -1177,13 +1177,39 @@ function describe(secs,d){
   });
   return out;
 }
-function takeoff(){
+var CABS_ITEM={
+  'Sink base 30 in':'Sink Base Cabinet — 30"','Sink base 36 in':'Sink Base Cabinet — 36"',
+  'Base, single door':'Base Cabinet — Single Door (drawer + door)','Base, double door':'Base Cabinet — Double Door (drawer + doors)',
+  'Upper 30 in tall, single door':'Upper Cabinet — 30" Tall, Single Door','Upper 30 in tall, double door':'Upper Cabinet — 30" Tall, Double Door',
+  'Upper 36 in tall, single door':'Upper Cabinet — 36" Tall, Single Door','Upper 36 in tall, double door':'Upper Cabinet — 36" Tall, Double Door',
+  'Upper 42 in tall, single door':'Upper Cabinet — 42" Tall, Single Door (21" wide)','Upper 42 in tall, double door':'Upper Cabinet — 42" Tall, Double Door',
+  'Over-the-fridge, 36 in':'Over-the-Fridge Cabinet — 36" Wide','Over-the-microwave':'Over-the-Microwave Cabinet'};
+
+/* ---------- THE TAKEOFF (single source of truth) ----------
+   ONE function computes the whole takeoff: the human-readable GROUPS the PDF renders, the
+   machine LINES the one-click build prices, and the structured CHECKS for every scope the
+   takeoff cannot price. The PDF and the JSON export both consume THIS object, so a branch can
+   never exist in one and not the other (this is the root fix for the export silently dropping
+   scopes). Each priced line carries its catalogue `Takeoff Source` KEY plus a measurement + unit;
+   price/unit are read LIVE from the catalogue at build time (never a snapshot). A line the build
+   cannot key is emitted with key=null so it is FLAGGED, never silently skipped. */
+function computeTakeoff(){
   var H=J.house,jb=J.job,T=totals(),g=[],t=function(k){return T[k]||0};
+  var ML=[],CK=[];
+  var put=function(group,key,item,measure,unit,ph){
+    if(measure===undefined||measure===null||measure==='') return;
+    if(+measure<=0) return;
+    var r={group:group,key:key||null,item:item,measure:+measure,unit:unit||'count'};
+    if(ph) r.ph=true;
+    ML.push(r);
+  };
+  var chk=function(group,item,reason,measure){CK.push({group:group,item:item,reason:reason||'',measure:measure||''})};
   var add=function(ti,l){l=l.filter(function(x){return x[1]});if(l.length)g.push({title:ti,lines:l})};
   var q=function(x,u){return x>0?fmt(x,0)+(u?' '+u:''):''};
   var est=function(x,e){return x>0?fmt(x,0)+(e>0?' ('+fmt(e,0)+' estimated)':''):''};
   var waste=function(x){return x>0?fmt(x,0)+' sq ft ('+fmt(x*1.1,0)+' with 10% waste)':''};
   var ceil=Math.ceil,stairMap={carpet:'carpet',lvp:'LVP',none:'leave as is'},sup=supplier();
+  var oth=Array.isArray(H.other)?H.other:[];
   /* hallway allowance feeds the floor, baseboard and paint totals */
   var hall=H.hall==='yes',hs=hall?(n(H.hallsf)||50):0,hb=hall?(n(H.hallbb)||30):0,hwl=hall?(n(H.hallwall)||200):0;
   if(hall&&['lvp','carpet','tile'].indexOf(H.hallflr)>=0){T[H.hallflr]=t(H.hallflr)+hs;if(H.hallflr==='lvp') T.lvpstd=t('lvpstd')+hs}
@@ -1195,7 +1221,7 @@ function takeoff(){
   if(anyPaint&&H.intscope==='rooms'&&t('paintnosize')>0&&!n(jb.sqft)) T.notes.push('Interior paint: a painted room has no size and there is no home square footage on the Job tab, so the paint line stays out');
   /* validate every seg answer against its own option list - an unknown value is a silent wrong answer */
   (function(){
-    var chk=function(secs,d,where){
+    var chkf=function(secs,d,where){
       flatten(secs).forEach(function(f){
         if(f.t!=='seg') return;
         var v=d[f.k];
@@ -1203,8 +1229,8 @@ function takeoff(){
         if(!f.opts.some(function(o){return o[0]===v})) T.notes.push(where+': "'+f.l+'" has an unknown value "'+v+'" - pick one of the listed options');
       });
     };
-    chk(jobSecs(),jb,'Job tab');chk(houseSecs(),H,'House tab');
-    J.rooms.forEach(function(r){chk(roomSecs(r.type),r.f,(r.name||TYPES[r.type]))});
+    chkf(jobSecs(),jb,'Job tab');chkf(houseSecs(),H,'House tab');
+    J.rooms.forEach(function(r){chkf(roomSecs(r.type),r.f,(r.name||TYPES[r.type]))});
   })();
   if(jb.clean==='yes'&&!n(jb.sqft)) T.notes.push('Final cleaning: enter the home\'s total square footage on the Job tab to pick the cleaning tier, or the cleaning line stays out');
   add('Check before pricing',T.notes.map(function(x,i){return [String(i+1),x]}));
@@ -1219,12 +1245,49 @@ function takeoff(){
     ['Cabinet doors to paint',q(t('cdoors'))],['Drawer fronts to paint',q(t('cdraw'))],['Bathroom cabinets to paint',t('bcabpaint')?fmt(t('bcabpaint'),0)+' bathroom(s)':''],
     ['Under-cabinet lighting',t('ucl')?([t('uclruns')?fmt(t('uclruns'),0)+' wire drop(s)':'',t('uclfix')?'about '+fmt(t('uclfix'),0)+' fixture(s)':'',t('uclceil')?'up and over ceiling':''].filter(Boolean).join(', ')||'Yes'):'']
   ]));
+  var anyCab=J.rooms.some(function(r){return (r.type==='kitchen'&&r.f.cab==='replace')||(r.type==='bath'&&r.f.bcab==='replace')});
+  if(anyCab){
+    CABS.forEach(function(c){put('Cabinets','cabinet_count',CABS_ITEM[c[1]]||c[1],t(c[0]),'count')});
+    put('Cabinets','cabinet_count','Cabinet Assembly',t('cabnew'),'count');
+    put('Cabinets','cabinet_count','Cabinet Installation',t('cabnew'),'count');
+    put('Cabinets','cabinet_count','Demo & Haul-Off Old Cabinets',t('cabold'),'count');
+    put('Cabinets','cabinet_toe_kick_count','Toe Kick (stick)',t('cbtoe'),'count');
+    put('Cabinets','quarter_round_lf','Quarter Round (stick) (Cabinets)',t('cbqr'),'lf');
+    put('Cabinets','cabinet_filler_count','Filler Trim',t('cbfill'),'count');
+    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('pulls'),'count');
+    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('pulls'),'count');
+    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('knobs'),'count');
+    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('knobs'),'count');
+    put('Cabinets','cabinet_door_count','Cabinet Refinishing / Painting (per door)',t('cdoors'),'count');
+    put('Cabinets','cabinet_drawer_count','Cabinet Refinishing / Painting (per drawer front)',t('cdraw'),'count');
+  }
+  /* Under-cabinet lighting is NOT gated on new cabinets: a kitchen with ucl=yes but cabinets left
+     in place still gets the fixture + wire-drop lines (FIX 3.5). */
+  put('Cabinets','under_cabinet_light_count','Under-Cabinet Light Fixture',t('uclfix'),'count');
+  put('Cabinets','under_cabinet_light_count','Under-Cabinet Lighting Wire Drop',t('uclruns'),'count');
+  /* Islands: the island base cabinets, install and wrap are separate catalogue items */
+  J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.island==='yes'}).forEach(function(r){
+    var f=r.f,sec=ceil((n(f.islL)||0)/30),wrap=2*(n(f.islL)+n(f.islW))*36/144;
+    add((r.name||'Kitchen')+' island',[
+      ['Island base cabinets (per 30 in section)',sec>0?sec+' section(s)'+(n(f.islL)?' ('+fmt(n(f.islL),0)+' in)':''):''],
+      ['Island cabinet installation (per 30 in section)',sec>0?sec+' section(s)':''],
+      ['Island wrap plywood (32 SF per sheet)',wrap>0?ceil(wrap/32)+' sheet(s) ('+fmt(wrap,0)+' sq ft to wrap)':'']
+    ]);
+    put('Cabinets','island_count','Island Base Cabinet — 30 in section',sec,'count');
+    put('Cabinets','island_count','Island Cabinet Installation — 30 in section',sec,'count');
+    put('Cabinets','island_wrap_sf','Sandeply Plywood 1/4 in x 4 ft x 8 ft (island wrap)',wrap>0?ceil(wrap/32):0,'count');
+  });
 
-  /* Countertops */
-  var fab={},anyStone=false;
+  /* Countertops - slabs and demo blocks are CONSOLIDATED across the job (FIX 4): total the
+     measured square feet per slab item, then round up ONCE. Slabs are a physical purchase, so two
+     small vanity tops must not each book a full slab. */
+  var fab={},anyStone=false,slabAgg={},ctTotSF=0;
   var ctLines=T.ct.map(function(c){
     var stone=c.mat==='Quartz'||c.mat==='Granite',sl=slabs(c.sf,c.mat,c.jumbo);
-    if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true}
+    if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true;
+      var lvl=c.lvl||'1';
+      var slab=c.mat==='Quartz'?(c.jumbo?'Quartz Jumbo Slab — Level ':'Quartz Slab — Level ')+lvl:'Granite Slab — Level '+lvl;
+      slabAgg[slab]=(slabAgg[slab]||0)+c.sf;ctTotSF+=c.sf}
     return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
   });
   add('Countertops',ctLines.concat([
@@ -1235,6 +1298,13 @@ function takeoff(){
     ['Bathroom sink cutouts (+ sink each)',q(t('bsinkcut'))],
     ['Slab delivery',anyStone?'1':'']
   ]));
+  Object.keys(slabAgg).forEach(function(slab){put('Countertops','countertop_sf',slab,ceil(slabAgg[slab]/(slab.indexOf('Jumbo')>=0?66:60)),'count')});
+  if(fab.Quartz) put('Countertops','countertop_sf','Quartz Fabrication & Install',fab.Quartz,'sf');
+  if(fab.Granite) put('Countertops','countertop_sf','Granite Fabrication & Install',fab.Granite,'sf');
+  if(ctTotSF>0) put('Countertops','countertop_sf','Countertop Demo & Haul-Off (per 20 SF)',ceil(ctTotSF/20),'count');
+  if(anyStone) put('Countertops','countertop_sf','Slab Delivery Fee',1,'count');
+  put('Countertops','kitchen_sink_count','Kitchen Sink Cutout (large)',t('ksink'),'count');
+  put('Countertops','bathroom_sink_cutout_count','Bathroom Sink Cutout',t('bsinkcut'),'count');
 
   /* Backsplash */
   var bsf=t('bssf'),bsTier=bsf<=0?'':(bsf<=20?'Up to 20 sq ft':(bsf<=40?'21 to 40 sq ft':'21 to 40 sq ft + '+ceil((bsf-40)/10)+' extra 10 sq ft'));
@@ -1248,6 +1318,17 @@ function takeoff(){
     ['Edge trim pieces (8 ft)',q(t('bsedge'))],
     ['Tile type',t('bsother')?'Not subway tile, needs a custom price':(bsf>0?'Subway 3x6':'')]
   ]);
+  if(bsf>0){
+    put('Backsplash','backsplash_sf','Subway Tile (3x6)',bsf*1.1,'sf');
+    put('Backsplash','backsplash_sf','Demo Backsplash & Replace Sheetrock — First 20 SF',1,'count');
+    if(bsf>20) put('Backsplash','backsplash_sf','Demo & Sheetrock — Each Additional 10 SF (over 20 SF)',ceil((bsf-20)/10),'count');
+    put('Backsplash','backsplash_sf',bsf<=20?'Backsplash Tile Labor — Up to 20 SF':'Backsplash Tile Labor — 21 to 40 SF',1,'count');
+    if(bsf>40) put('Backsplash','backsplash_sf','Backsplash Tile Labor — Each Additional 10 SF (over 40 SF)',ceil((bsf-40)/10),'count');
+    put('Backsplash','thinset_bags','Thinset Mortar (VersaBond White, 50 lb)',ceil(bsf*1.1/50),'count');
+    put('Backsplash','grout_bags','Unsanded Grout (Polyblend Plus, 10 lb)',ceil(bsf*1.1/60),'count');
+    put('Backsplash','backsplash_outlet_count','Outlet Box Extenders',t('bsout'),'count');
+    put('Backsplash','edge_trim_pieces','Schluter Jolly Edge Trim (8 ft)',t('bsedge'),'count');
+  }
 
   /* Flooring */
   var lvpT=t('lvp'),tileT=t('tile'),carT=t('carpet'),remT=t('remtile');
@@ -1267,6 +1348,24 @@ function takeoff(){
     ['Transitions',q(n(H.trans),'')],
     ['Quarter Round (stick) (Flooring)',t('qr')>0?ceil(t('qr')/8)+' stick(s) from '+fmt(t('qr'),0)+' lin ft'+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':''):'']
   ]);
+  put('Flooring','floor_sf','LVP — Standard Plank (Skywood)',t('lvpstd')*1.1,'sf');
+  put('Flooring','floor_sf','LVP — Premium 9" Wide Plank (Skywood)',t('lvpprem')*1.1,'sf');
+  put('Flooring','floor_sf','LVP Installation Labor',lvpT,'sf');
+  put('Flooring','floor_sf','Moisture Barrier (1,000 SF roll)',lvpT>0?ceil(lvpT/1000):0,'count');
+  put('Flooring','floor_sf','Floor Tile — Allowance (Floor & Decor)',tileT*1.1,'sf');
+  put('Flooring','floor_sf','Floor Tile Installation Labor',tileT,'sf');
+  put('Flooring','floor_sf','Floor Tile Thinset (Floor & Decor, 50 lb)',tileT>0?ceil(tileT*1.1/50):0,'count');
+  put('Flooring','floor_sf','Floor Tile Grout (Floor & Decor, 25 lb)',tileT>0?ceil(tileT*1.1/60):0,'count');
+  put('Flooring','floor_sf','Carpet — Materials & Installation (Sub)',carT*1.1,'sf');
+  put('Flooring','floor_sf','Floor Leveler — 50 lb Bag (per bag)',t('lvllvp')+t('lvltile'),'count');
+  put('Flooring','floor_sf','Floor Leveler — Labor',t('lvllvp')+t('lvltile'),'count');
+  put('Flooring','floor_remove_sf','Remove Existing Carpet or LVP (per SF) (LVP demo)',t('remlvp'),'sf');
+  put('Flooring','floor_remove_sf','Remove Existing Carpet or LVP (per SF) (Carpet demo)',t('remcarpet'),'sf');
+  put('Flooring','floor_remove_sf','Remove Existing Tile (per SF) (Tile demo)',remT,'sf');
+  if(remT>0&&remT<150) put('Flooring','floor_remove_sf','Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',1,'count');
+  put('Flooring','floor_transition_count','Floor Transition — LVP',n(H.trans),'count');
+  put('Flooring','quarter_round_lf','Quarter Round (stick) (Flooring)',t('qr'),'lf');
+
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
     ['Handrail',n(H.stairs)>0&&(H.stairrail==='one'||H.stairrail==='both')?(H.stairrail==='both'?'Both sides':'One side')+(H.railtype?', '+(H.railtype==='wall'?'wall-mounted':'floor-to-ceiling'):'')+(n(H.raillf)?', '+fmt(n(H.raillf),0)+' lin ft':''):'']
@@ -1280,6 +1379,8 @@ function takeoff(){
     ['Baseboard labor',bbT>0?fmt(bbT,0)+' lin ft (includes demo, install, caulk and paint)':''],
     ['Delivery fee',bbT>0?'1':'']
   ]);
+  put('Baseboard','baseboard_lf','Baseboard Labor — Remove, Install, Caulk & Paint',bbT,'lf');
+  put('Baseboard','baseboard_lf',(sup==='bluesky'?'Baseboard — 4" MDF Beveled Edge, 8 ft (Blue Sky Building Supply)':'Baseboard — 4" MDF, 16 ft (Apex)'),bbT>0?ceil(bbT*1.1/bl):0,'count');
 
   /* Doors */
   var D=T.doors,dn=function(k){return D[k]||0};
@@ -1295,6 +1396,13 @@ function takeoff(){
     ['Apex delivery fee',t('drrep')?'1':''],
     ['Doors counted (all)',q(t('dr'))]
   ]));
+  put('Doors','door_install_count','Install Pre-Hung Interior Door',instPH,'count');
+  put('Doors','door_install_count','Install Bare Slab Door',instSlab,'count');
+  put('Doors','door_install_count','Install Pre-Hung Exterior Door',instExt,'count');
+  put('Doors','door_install_count','Install Sliding Glass Door',instSG,'count');
+  put('Doors','door_install_count','Install Closet Door (bifold or sliding)',instCl,'count');
+  put('Doors','door_casing_lf','Door Casing Trim — 8 ft Stick',t('casing'),'count');
+  put('Doors','garage_door_count','Garage Door Installation (overhead, per door)',t('ohgarage'),'count');
 
   /* Windows */
   add('Windows',[
@@ -1305,6 +1413,9 @@ function takeoff(){
     ['Windows with no action set',q(t('winnoact'))],
     ['Windows counted (all)',q(t('win'))]
   ]);
+  put('Windows','window_count','Window Installation',t('winrep'),'count');
+  put('Windows','window_count','Window Seal (roll)',t('winrep'),'count');
+  put('Windows','window_trim_lf','Window Trim — 4" x 10 ft Stick',t('wintrim')>0?ceil(t('wintrim')/10):0,'count');
 
   /* Drywall */
   var sh=t('dwsheets'),retex=t('popsf')+t('dwretex');
@@ -1318,11 +1429,13 @@ function takeoff(){
     ['Sheet materials',sh>0?'tape '+ceil(sh/15)+', mud '+ceil(sh/10)+', screws '+ceil(sh/30)+', texture '+ceil(sh/12)+', primer '+ceil(sh/45):''],
     ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
   ]);
+  put('Drywall','drywall_patch_units','Drywall Patch / Repair ($250 per unit)',t('dwpatch'),'count');
+  put('Drywall','texture_patch_units','Texture Patch',t('dwtex'),'count');
+  put('Drywall','retexture_sf','Scrape & Retexture (labor + materials, per SF)',t('popsf')+t('dwretex'),'sf');
+  put('Drywall','drywall_sheets','Drywall Hang, Tape, Float & Texture Labor (per sheet)',t('dwsheets'),'count');
+  put('Drywall','framing_wall_count','Framing Labor — Small Wall or Pantry (per wall)',t('frareas'),'count');
 
-  /* Interior paint: whole house is $2 per sq ft of the home; room by room uses the painted rooms'
-     floor area. If a painted room has no size the room-by-room total cannot be trusted, so fall
-     back to the HOME's square footage (a real number) and say so. No home square footage either =
-     the paint line stays out and a CHECK BEFORE PRICING entry is raised (see above). */
+  /* Interior paint */
   var paintSF,paintEst='';
   if(H.intscope==='whole'){paintSF=n(jb.sqft)}
   else if(H.intscope==='rooms'){
@@ -1343,8 +1456,6 @@ function takeoff(){
     var txt=bits.join(', ')+(f.ptcolor?(bits.length?' | ':'')+f.ptcolor:'');
     return txt?[r.name||TYPES[r.type],txt]:null;
   }).filter(Boolean);
-  /* Only show the paint block when paint is actually in scope - a job with no painting
-     must not print an interior-paint prompt on the quote. */
   if(anyPaint||H.intscope==='whole'){
   add('Interior paint',[
     ['Pricing',H.intscope==='whole'?'Whole house':(H.intscope==='rooms'?'Room by room':(byRoom.length?'Not picked yet (House tab)':''))],
@@ -1361,14 +1472,14 @@ function takeoff(){
   ]);
   add('Paint by room',byRoom);
   }
-  /* Door-only painting: a room whose paint scope is doors and NOTHING else (no walls, ceiling or
-     trim) is not being repainted, so its doors are priced PER DOOR by the sub instead of in the
-     $2/SF interior rate. When walls/ceiling/trim ARE painted, doors stay inside that rate - and a
-     whole-house repaint paints every door, so no per-door line is added. */
+  put('Interior paint','paint_sf','Interior Paint Labor (per SF of home)',paintSF,'sf');
+  put('Interior paint','paint_sf','Interior Paint — Sherwin-Williams Standard (gallon)',paintSF>0?ceil(paintSF/50):0,'count');
+  put('Interior paint','paint_caulk_sf','Caulk — Sherwin-Williams 950A (Interior Paint)',paintSF>0?ceil(paintSF/100):0,'count');
   if(H.intscope!=='whole'&&t('dooronly')>0)
     add('Door painting',[
       ['Door Painting - per door (sub, labor + materials)',fmt(t('dooronly'),0)+' door(s)']
     ]);
+  put('Door painting','door_paint_count','Door Painting - per door (sub, labor + materials)',t('dooronly'),'count');
   add('Beams and closets',[
     ['Existing beams to clean up',q(t('beamclean'),'lin ft')],['Existing beams to restain',q(t('beamstain'),'lin ft')],['New false beams',q(t('beamnew'),'lin ft')],
     ['Full closet build-outs',t('closetbuild')>0?t('closetbuild')+' ('+T.closetrooms.join(', ')+')':'']
@@ -1385,290 +1496,6 @@ function takeoff(){
     ['Niches',t('niche')>0?fmt(t('niche'),0)+' ('+T.nicherooms.join(', ')+')':''],['Benches',q(t('bench'))],
     ['Glass doors (in the labor)',q(t('gd'))]
   ]);
-  add('Bathroom vanities and fixtures',[
-    ['Single vanities',q(t('van1'))],['Double vanities',q(t('van2'))],
-    ['Toilets, basic ($100)',q(t('toiletB'))],['Toilets, upgraded ($200)',q(t('toiletU'))],['Toilets, level not picked',q(t('toiletX'))],
-    ['Mirrors',q(t('mir'))],['Vanity lights',q(t('vl'))],['Bath faucets',q(t('bfaucet'))],['Accessory sets',q(t('acc'))],['Exhaust fans',q(t('exh'))]
-  ]);
-  add('Kitchen plumbing and appliances',[
-    ['Kitchen sink (no new countertop)',q(t('ksinkonly'))],['Kitchen faucets (supply + install)',q(t('kfaucet'))],['Garbage disposals',q(t('disp'))],['Range hoods',q(t('hood'))]
-  ]);
-  add('Lights and electrical',[
-    ['4-inch can lights',q(t('cans4'))],['6-inch can lights',q(t('cans6'))],['Can lights, size not set',q(t('cansU'))],['Extra can lights (hallways etc.)',q(n(H.cansextra))],['Total can lights',q(T.cans+n(H.cansextra))],
-    ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets (device count)',est(t('outl'),t('outlEst'))+(t('outl')>0?' = '+ceil(t('outl')/10)+' x 10-pack':''),],['Switches (device count)',est(t('sw'),t('swEst'))+(t('sw')>0?' = '+ceil(t('sw')/10)+' x 10-pack':''),],['New circuits',q(t('ckt'))]
-  ]);
-  add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
-  add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?String(n(jb.permitn)||1):'']]);
-
-  /* Final cleaning: the operator answers Yes/No on the Job tab; the tier is picked from the home's
-     square footage (job.sqft). No square footage = no guess: the line stays out and a CHECK is raised. */
-  var cleanTier=function(sf){
-    /* Each boundary belongs to the band whose label names it as the lower edge, so no size is
-       described by a band whose top edge equals it. A 1,500 sq ft home is "1,500 to 2,000", not
-       "1,000 to 1,500". The top band keeps its catalogue label "over 3,000". */
-    if(sf<1000) return 'Final Cleaning - under 1,000 sq ft';
-    if(sf<1500) return 'Final Cleaning - 1,000 to 1,500 sq ft';
-    if(sf<2000) return 'Final Cleaning - 1,500 to 2,000 sq ft';
-    if(sf<=3000) return 'Final Cleaning - 2,000 to 3,000 sq ft';
-    return 'Final Cleaning - over 3,000 sq ft';
-  };
-  if(jb.clean==='yes'&&n(jb.sqft)) add('Final Cleaning',[['Final cleaning',fmt(n(jb.sqft),0)+' sq ft - '+cleanTier(n(jb.sqft))]]);
-
-  /* ALSO IN SCOPE picks the library cannot price: show them as a visible line, never silently $0 */
-  var oth=Array.isArray(H.other)?H.other:[];
-  var alsoCustom=[];
-  if(oth.indexOf('insul')>=0) alsoCustom.push(['Insulation','CUSTOM PRICE NEEDED (get a quote from the sub)']);
-  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){alsoCustom.push(['Covered Patio / Structural Exterior','CUSTOM PRICE NEEDED (get a quote from the sub)'])});
-  add('Also in scope - custom pricing needed',alsoCustom);
-
-  /* Add-ons */
-  J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){
-    var f=r.f,re=roofEst(),sq=n(f.sq)||(re?re.order:0);
-    add(r.name||'Roof',[
-      ['Roof squares',n(f.sq)?fmt(n(f.sq),1):(re?'about '+fmt(re.order,1)+' (estimated)':'')],
-      ['Estimate basis',!n(f.sq)&&re?fmt(re.foot,0)+' sq ft footprint, '+re.rise+'/12 pitch, 10% overhang, 10% waste':''],
-      ['Layers to tear off',f.ly||''],['Decking repair',q(n(f.deck),'sheets')],
-      ['Note',sq?'':'Enter squares or the house square footage']
-    ]);
-  });
-  J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
-    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
-  });
-  J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){
-    var f=r.f,cnt=n(f.pcount)||1;
-    var WK={like:'Like-for-like 200A panel replacement',upgrade:'100A to 200A service upgrade',meter:'Outdoor disconnect / meter-main combo'};
-    var CAT={like:'Electrical Panel Replacement - 200A (like-for-like)',upgrade:'Electrical Service Upgrade - 100A to 200A (meter base + service entrance)',meter:'Outdoor Disconnect / Meter-Main Combo (2023 NEC)'};
-    add(r.name||'Main electrical panel',[
-      ['Kind of work',WK[f.pwork]||'Not picked'],
-      ['Catalog item',CAT[f.pwork]||'Pick the kind of work'],
-      ['Count',q(cnt)],
-      ['Notes',f.notes||'']
-    ]);
-  });
-
-  /* Driveway / flatwork: subbed concrete, priced from the ★ Concrete & Flatwork catalogue group */
-  J.rooms.filter(function(r){return r.type==='addon-driveway'}).forEach(function(r){
-    var f=r.f,dk=f.kind,L=[];
-    if(dk==='One-car garage driveway') L.push(['Driveway - One-Car Garage (concrete, sub)','1']);
-    else if(dk==='Two-car garage driveway') L.push(['Driveway - Two-Car Garage (concrete, sub)','1']);
-    else if(dk==='Driveway - per square foot'){ if(n(f.sf)) L.push(['Concrete Driveway - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']); }
-    else if(dk==='Concrete sidewalk'){
-      if(n(f.sf)) L.push(['Concrete Sidewalk - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']);
-      else if(n(f.lf)) L.push(['Concrete Sidewalk - typical run (sub)','1 ('+fmt(n(f.lf),0)+' lin ft)']);
-      else L.push(['Concrete sidewalk (sub)','SIZE NEEDED - enter the square feet, or confirm the typical 4 ft x 30 ft run, before this is priced']);
-    }
-    if(L.length) add(r.name||'Driveway',L);
-  });
-
-  /* Covered patio: there is no catalogue carrier, so the price is a custom sub quote - but every
-     measurement the operator typed must still show, so nothing a person entered disappears silently. */
-  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){
-    var f=r.f,L=[];
-    if(n(f.coverlf)) L.push(['Patio cover length',fmt(n(f.coverlf),0)+' lin ft']);
-    if(n(f.postsn)) L.push(['Patio posts',q(n(f.postsn))]);
-    if(n(f.slabsf)) L.push(['Patio slab extension',fmt(n(f.slabsf),0)+' sq ft']);
-    if(f.stain==='yes') L.push(['Patio stain / seal','Yes']);
-    L.push(['Patio price','CUSTOM PRICE NEEDED (get a quote from the sub) - no patio carrier in the library']);
-    add(r.name||'Covered Patio',L);
-  });
-  if(hall) add('Hallway allowance',[
-    ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
-    ['Baseboard',fmt(hb,0)+' lin ft'+(n(H.hallbb)?'':' (typical)')],
-    ['Wall paint',fmt(hwl,0)+' sq ft'+(n(H.hallwall)?'':' (typical)')]
-  ]);
-
-  /* Islands: the island base cabinets, install and wrap are separate catalogue items */
-  J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.island==='yes'}).forEach(function(r){
-    var f=r.f,sec=Math.ceil((n(f.islL)||0)/30),wrap=2*(n(f.islL)+n(f.islW))*36/144;
-    add((r.name||'Kitchen')+' island',[
-      ['Island base cabinets (per 30 in section)',sec>0?sec+' section(s)'+(n(f.islL)?' ('+fmt(n(f.islL),0)+' in)':''):''],
-      ['Island cabinet installation (per 30 in section)',sec>0?sec+' section(s)':''],
-      ['Island wrap plywood (32 SF per sheet)',wrap>0?ceil(wrap/32)+' sheet(s) ('+fmt(wrap,0)+' sq ft to wrap)':'']
-    ]);
-  });
-
-  /* Exterior: paint, fascia, trim, pressure wash, siding and stone */
-  J.rooms.filter(function(r){return r.type==='addon-exterior'}).forEach(function(r){
-    var f=r.f,paintSF=f.paint==='yes'?n(f.paintsf):0,extrim=n(f.trim4)+n(f.trim6),L=[];
-    if(paintSF>0){L.push(['Exterior Paint Labor (per SF paintable)',fmt(paintSF,0)+' sq ft']);L.push(['Exterior Paint (gallon) — ~1 per 175 SF',ceil(paintSF/175)+' gal']);L.push(['Caulk — Sherwin-Williams 950A (Exterior Paint & Trim)',ceil(paintSF/100)+' tube(s)'])}
-    if(f.fascia==='yes'){L.push(['Fascia Board (per LF)',q(n(f.fascialf),'lin ft')]);L.push(['Fascia Replacement Labor (per LF)',q(n(f.fascialf),'lin ft')])}
-    if(n(f.trim4)) L.push(['Exterior Trim 4" (per LF)',fmt(n(f.trim4),0)+' lin ft']);
-    if(n(f.trim6)) L.push(['Exterior Trim 6" (per LF)',fmt(n(f.trim6),0)+' lin ft']);
-    if(extrim>0) L.push(['Exterior Trim Install Labor (per LF)',fmt(extrim,0)+' lin ft']);
-    if((f.siding==='repair'||f.siding==='replace')&&n(f.sidingsf)) L.push([(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),fmt(n(f.sidingsf),0)+' sq ft']);
-    if(f.stone==='yes'&&n(f.stonesf)) L.push([(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),n(f.stonesf)<=10?'1 (5-10 sq ft band)':fmt(n(f.stonesf),0)+' sq ft']);
-    add(r.name||'Exterior',L);
-  });
-
-  /* Pressure Washing: a specialty add-on at the end. The scope picks the priced line; additional
-     surfaces / patios are counted per each. AUTO-ADD: when the exterior of the home is being
-     painted, the prep-for-paint wash is added automatically (nobody has to select it). */
-  var pwScopes={},PW={onecar:'Pressure Wash - One-Car Driveway (porches included)',twocar:'Pressure Wash - Two-Car Driveway (porches included)',exprep:'Pressure Wash - House Exterior, Prep for Paint',exchem:'Pressure Wash - House Exterior, Chemical Wash'};
-  J.rooms.filter(function(r){return r.type==='addon-pressure'}).forEach(function(r){
-    var f=r.f,L=[];
-    if(PW[f.pwscope]){L.push([PW[f.pwscope],'1']);pwScopes[f.pwscope]=1}
-    else T.notes.push((r.name||'Pressure Washing')+': pressure washing - pick the scope (one-car driveway, two-car driveway, house exterior prep, or house exterior chemical wash), or nothing prices');
-    if(n(f.pwextra)) L.push(['Pressure Wash - Additional Surface / Patio (each)',fmt(n(f.pwextra),0)]);
-    if(L.length) add(r.name||'Pressure Washing',L);
-  });
-  var extPainted=J.rooms.some(function(r){return r.type==='addon-exterior'&&r.f.paint==='yes'});
-  if(extPainted&&!pwScopes.exprep) add('Pressure Washing (auto - exterior is being painted)',[['Pressure Wash - House Exterior, Prep for Paint','1']]);
-
-  /* AC system */
-  J.rooms.filter(function(r){return r.type==='addon-ac'}).forEach(function(r){
-    var f=r.f,L=[];
-    if(f.work==='replace') L.push(['HVAC system replacement (sub)','1'+(f.tons?' - '+f.tons:'')]);
-    else if(f.work==='repair') L.push(['HVAC service call','1']);
-    if(n(f.addretn)) L.push(['Additional return vent',fmt(n(f.addretn),0)]);
-    if(n(f.addductn)) L.push(['Additional supply duct',fmt(n(f.addductn),0)]);
-    add(r.name||'AC System',L);
-  });
-
-  /* Landscaping / fence */
-  J.rooms.filter(function(r){return r.type==='addon-landscaping'&&r.f.fence==='yes'}).forEach(function(r){
-    var f=r.f,L=[];
-    if(n(f.fencelf)){L.push(['6 ft privacy fence materials (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Fence installation labor (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Remove & haul old fence (per LF)',fmt(n(f.fencelf),0)+' lin ft'])}
-    if(n(f.gates)) L.push(['Fence gates',fmt(n(f.gates),0)+' (materials + installation each)']);
-    add(r.name||'Landscaping',L);
-  });
-
-  /* Extras that price against a named carrier */
-  var extras=[];
-  if(t('ucl')>0){
-    if(t('uclfix')>0) extras.push(['Under-Cabinet Light Fixture',fmt(t('uclfix'),0)+' fixture(s)']);
-    if(t('uclruns')>0) extras.push(['Under-Cabinet Lighting Wire Drop',fmt(t('uclruns'),0)+' wire drop(s)']);
-  }
-  if(t('plmv')>0) extras.push(['Relocate Plumbing (per fixture)','1 (per fixture - confirm the count)']);
-  if(t('heater')>0){extras.push(['Water Heater 50-gal Gas','1']);extras.push(['Install Water Heater','1'])}
-  add('Add-ons and extras',extras);
-  add('Overview',[['Rooms in walkthrough',q(J.rooms.length)]]);
-  return g;
-}
-/* ---------- BUILD ESTIMATE (machine takeoff export) ----------
-   The form's takeoff as a MACHINE-READABLE list, so a build can price it without a human
-   mapping every line by hand. Each line carries its catalogue `Takeoff Source` KEY (the link)
-   plus a measurement + unit; the price/unit themselves are read LIVE from the catalogue at
-   build time (never a snapshot). A line the build cannot key is emitted with key=null so it is
-   FLAGGED, never silently skipped. Display lines for the PDF are unchanged (takeoff()). */
-var CABS_ITEM={
-  'Sink base 30 in':'Sink Base Cabinet — 30"','Sink base 36 in':'Sink Base Cabinet — 36"',
-  'Base, single door':'Base Cabinet — Single Door (drawer + door)','Base, double door':'Base Cabinet — Double Door (drawer + doors)',
-  'Upper 30 in tall, single door':'Upper Cabinet — 30" Tall, Single Door','Upper 30 in tall, double door':'Upper Cabinet — 30" Tall, Double Door',
-  'Upper 36 in tall, single door':'Upper Cabinet — 36" Tall, Single Door','Upper 36 in tall, double door':'Upper Cabinet — 36" Tall, Double Door',
-  'Upper 42 in tall, single door':'Upper Cabinet — 42" Tall, Single Door (21" wide)','Upper 42 in tall, double door':'Upper Cabinet — 42" Tall, Double Door',
-  'Over-the-fridge, 36 in':'Over-the-Fridge Cabinet — 36" Wide','Over-the-microwave':'Over-the-Microwave Cabinet'};
-function buildEstimate(){
-  var T=totals(),H=J.house,jb=J.job,t=function(k){return T[k]||0;},ceil=Math.ceil,L=[];
-  function put(group,key,item,measure,unit){
-    if(measure===undefined||measure===null||measure==='') return;
-    if(+measure<=0) return;
-    L.push({group:group,key:key||null,item:item,measure:+measure,unit:unit||'count'});
-  }
-  /* CABINETS */
-  var anyCab=J.rooms.some(function(r){return (r.type==='kitchen'&&r.f.cab==='replace')||(r.type==='bath'&&r.f.bcab==='replace')});
-  if(anyCab){
-    CABS.forEach(function(c){put('Cabinets','cabinet_count',CABS_ITEM[c[1]]||c[1],t(c[0]),'count')});
-    put('Cabinets','cabinet_count','Cabinet Assembly',t('cabnew'),'count');
-    put('Cabinets','cabinet_count','Cabinet Installation',t('cabnew'),'count');
-    put('Cabinets','cabinet_count','Demo & Haul-Off Old Cabinets',t('cabold'),'count');
-    put('Cabinets','cabinet_toe_kick_count','Toe Kick (stick)',t('cbtoe'),'count');
-    put('Cabinets','quarter_round_lf','Quarter Round (stick) (Cabinets)',t('cbqr'),'lf');
-    put('Cabinets','cabinet_filler_count','Filler Trim',t('cbfill'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('pulls'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('pulls'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('knobs'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('knobs'),'count');
-    put('Cabinets','cabinet_door_count','Cabinet Refinishing / Painting (per door)',t('cdoors'),'count');
-    put('Cabinets','cabinet_drawer_count','Cabinet Refinishing / Painting (per drawer front)',t('cdraw'),'count');
-    put('Cabinets','under_cabinet_light_count','Under-Cabinet Light Fixture',t('uclfix'),'count');
-    put('Cabinets','under_cabinet_light_count','Under-Cabinet Lighting Wire Drop',t('uclruns'),'count');
-  }
-  J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.island==='yes'}).forEach(function(r){
-    var f=r.f,sec=ceil((n(f.islL)||0)/30),wrap=2*(n(f.islL)+n(f.islW))*36/144;
-    put('Cabinets','island_count','Island Base Cabinet — 30 in section',sec,'count');
-    put('Cabinets','island_count','Island Cabinet Installation — 30 in section',sec,'count');
-    put('Cabinets','island_wrap_sf','Sandeply Plywood 1/4 in x 4 ft x 8 ft (island wrap)',wrap>0?ceil(wrap/32):0,'count');
-  });
-  /* COUNTERTOPS */
-  var anyStone=false;
-  T.ct.forEach(function(c){
-    if((c.mat==='Quartz'||c.mat==='Granite')&&c.sf>0){
-      anyStone=true;var lvl=c.lvl||'1';
-      var slab=c.mat==='Quartz'?(c.jumbo?'Quartz Jumbo Slab — Level ':'Quartz Slab — Level ')+lvl:'Granite Slab — Level '+lvl;
-      put('Countertops','countertop_sf',slab,slabs(c.sf,c.mat,c.jumbo),'count');
-      put('Countertops','countertop_sf',c.mat+' Fabrication & Install',c.sf,'sf');
-      put('Countertops','countertop_sf','Countertop Demo & Haul-Off (per 20 SF)',ceil(c.sf/20),'count');
-    }
-  });
-  if(anyStone) put('Countertops','countertop_sf','Slab Delivery Fee',1,'count');
-  put('Countertops','kitchen_sink_count','Kitchen Sink Cutout (large)',t('ksink'),'count');
-  put('Countertops','bathroom_sink_cutout_count','Bathroom Sink Cutout',t('bsinkcut'),'count');
-  /* BACKSPLASH */
-  var bsf=t('bssf'),bsNeed=t('bsneed')>0;
-  if(bsf>0){
-    put('Backsplash','backsplash_sf','Subway Tile (3x6)',bsf*1.1,'sf');
-    put('Backsplash','backsplash_sf',bsf<=20?'Demo Backsplash & Replace Sheetrock — First 20 SF':'Demo Backsplash & Replace Sheetrock — First 20 SF',1,'count');
-    if(bsf>20) put('Backsplash','backsplash_sf','Demo & Sheetrock — Each Additional 10 SF (over 20 SF)',ceil((bsf-20)/10),'count');
-    put('Backsplash','backsplash_sf',bsf<=20?'Backsplash Tile Labor — Up to 20 SF':(bsf<=40?'Backsplash Tile Labor — 21 to 40 SF':'Backsplash Tile Labor — 21 to 40 SF'),1,'count');
-    if(bsf>40) put('Backsplash','backsplash_sf','Backsplash Tile Labor — Each Additional 10 SF (over 40 SF)',ceil((bsf-40)/10),'count');
-    put('Backsplash','thinset_bags','Thinset Mortar (VersaBond White, 50 lb)',ceil(bsf*1.1/50),'count');
-    put('Backsplash','grout_bags','Unsanded Grout (Polyblend Plus, 10 lb)',ceil(bsf*1.1/60),'count');
-    put('Backsplash','backsplash_outlet_count','Outlet Box Extenders',t('bsout'),'count');
-    put('Backsplash','edge_trim_pieces','Schluter Jolly Edge Trim (8 ft)',t('bsedge'),'count');
-  }
-  /* FLOORING */
-  var lvpT=t('lvp'),tileT=t('tile'),carT=t('carpet'),remT=t('remtile');
-  put('Flooring','floor_sf','LVP — Standard Plank (Skywood)',t('lvpstd')*1.1,'sf');
-  put('Flooring','floor_sf','LVP — Premium 9" Wide Plank (Skywood)',t('lvpprem')*1.1,'sf');
-  put('Flooring','floor_sf','LVP Installation Labor',lvpT,'sf');
-  put('Flooring','floor_sf','Moisture Barrier (1,000 SF roll)',lvpT>0?ceil(lvpT/1000):0,'count');
-  put('Flooring','floor_sf','Floor Tile — Allowance (Floor & Decor)',tileT*1.1,'sf');
-  put('Flooring','floor_sf','Floor Tile Installation Labor',tileT,'sf');
-  put('Flooring','floor_sf','Floor Tile Thinset (Floor & Decor, 50 lb)',tileT>0?ceil(tileT*1.1/50):0,'count');
-  put('Flooring','floor_sf','Floor Tile Grout (Floor & Decor, 25 lb)',tileT>0?ceil(tileT*1.1/60):0,'count');
-  put('Flooring','floor_sf','Carpet — Materials & Installation (Sub)',carT*1.1,'sf');
-  put('Flooring','floor_sf','Floor Leveler — 50 lb Bag (per bag)',t('lvllvp')+t('lvltile'),'count');
-  put('Flooring','floor_sf','Floor Leveler — Labor',t('lvllvp')+t('lvltile'),'count');
-  put('Flooring','floor_remove_sf','Remove Existing Carpet or LVP (per SF) (LVP demo)',t('remlvp'),'sf');
-  put('Flooring','floor_remove_sf','Remove Existing Carpet or LVP (per SF) (Carpet demo)',t('remcarpet'),'sf');
-  put('Flooring','floor_remove_sf','Remove Existing Tile (per SF) (Tile demo)',remT,'sf');
-  if(remT>0&&remT<150) put('Flooring','floor_remove_sf','Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',1,'count');
-  put('Flooring','floor_transition_count','Floor Transition — LVP',n(H.trans),'count');
-  put('Flooring','quarter_round_lf','Quarter Round (stick) (Flooring)',t('qr'),'lf');
-  /* BASEBOARD */
-  var bbT=T.bb+n(H.bbextra)+ (H.hall==='yes'?(n(H.hallbb)||30):0);
-  var bl=bbLen();
-  put('Baseboard','baseboard_lf','Baseboard Labor — Remove, Install, Caulk & Paint',bbT,'lf');
-  put('Baseboard','baseboard_lf',(supplier()==='bluesky'?'Baseboard — 4" MDF Beveled Edge, 8 ft (Blue Sky Building Supply)':'Baseboard — 4" MDF, 16 ft (Apex)'),bbT>0?ceil(bbT*1.1/bl):0,'count');
-  /* INTERIOR PAINT */
-  var paintSF=0,hs=(H.hall==='yes'?(n(H.hallsf)||50):0);
-  if(H.intscope==='whole') paintSF=n(jb.sqft);
-  else if(H.intscope==='rooms'){paintSF=t('paintfloor')+hs;if(t('paintnosize')>0)paintSF=n(jb.sqft);}
-  put('Interior paint','paint_sf','Interior Paint Labor (per SF of home)',paintSF,'sf');
-  put('Interior paint','paint_sf','Interior Paint — Sherwin-Williams Standard (gallon)',paintSF>0?ceil(paintSF/50):0,'count');
-  put('Interior paint','paint_caulk_sf','Caulk — Sherwin-Williams 950A (Interior Paint)',paintSF>0?ceil(paintSF/100):0,'count');
-  put('Door painting','door_paint_count','Door Painting - per door (sub, labor + materials)',t('dooronly'),'count');
-  /* DRYWALL */
-  put('Drywall','drywall_patch_units','Drywall Patch / Repair ($250 per unit)',t('dwpatch'),'count');
-  put('Drywall','texture_patch_units','Texture Patch',t('dwtex'),'count');
-  put('Drywall','retexture_sf','Scrape & Retexture (labor + materials, per SF)',t('popsf')+t('dwretex'),'sf');
-  put('Drywall','drywall_sheets','Drywall Hang, Tape, Float & Texture Labor (per sheet)',t('dwsheets'),'count');
-  put('Drywall','framing_wall_count','Framing Labor — Small Wall or Pantry (per wall)',t('frareas'),'count');
-  /* DOORS */
-  var D=T.doors,dn=function(k){return D[k]||0;};
-  var instPH=dn('Interior pre-hung')+dn('Pocket'),instSlab=dn('Interior slab only'),instExt=EXTDOORS.reduce(function(a,k){return a+dn(k)},0),instSG=dn('Sliding glass 60"'),instCl=CLOSETDOORS.reduce(function(a,k){return a+dn(k)},0);
-  put('Doors','door_install_count','Install Pre-Hung Interior Door',instPH,'count');
-  put('Doors','door_install_count','Install Bare Slab Door',instSlab,'count');
-  put('Doors','door_install_count','Install Pre-Hung Exterior Door',instExt,'count');
-  put('Doors','door_install_count','Install Sliding Glass Door',instSG,'count');
-  put('Doors','door_install_count','Install Closet Door (bifold or sliding)',instCl,'count');
-  put('Doors','door_casing_lf','Door Casing Trim — 8 ft Stick',t('casing'),'count');
-  put('Doors','garage_door_count','Garage Door Installation (overhead, per door)',t('ohgarage'),'count');
-  /* WINDOWS */
-  put('Windows','window_count','Window Installation',t('winrep'),'count');
-  put('Windows','window_count','Window Seal (roll)',t('winrep'),'count');
-  put('Windows','window_trim_lf','Window Trim — 4" x 10 ft Stick',t('wintrim')>0?ceil(t('wintrim')/10):0,'count');
-  /* SHOWERS */
   put('Showers and tubs','shower_conversion_count','Shower Demo & Haul-Off - Walk-In / Conversion',t('conv'),'count');
   put('Showers and tubs','shower_conversion_count','Tub-to-Shower Conversion Labor (incl. glass door)',t('conv'),'count');
   put('Showers and tubs','walk_in_shower_count','Shower Demo & Haul-Off - Walk-In Retile',t('walkin'),'count');
@@ -1686,7 +1513,11 @@ function buildEstimate(){
   put('Showers and tubs','shower_niche_count','Shower Niche — Add-On',t('niche'),'count');
   put('Showers and tubs','shower_bench_count','Shower Bench — Add-On',t('bench'),'count');
   put('Showers and tubs','edge_trim_pieces','Schluter Edge Trim — Shower, 8 ft (Floor & Decor)',t('shwedge'),'count');
-  /* VANITIES & FIXTURES */
+  add('Bathroom vanities and fixtures',[
+    ['Single vanities',q(t('van1'))],['Double vanities',q(t('van2'))],
+    ['Toilets, basic ($100)',q(t('toiletB'))],['Toilets, upgraded ($200)',q(t('toiletU'))],['Toilets, level not picked',q(t('toiletX'))],
+    ['Mirrors',q(t('mir'))],['Vanity lights',q(t('vl'))],['Bath faucets',q(t('bfaucet'))],['Accessory sets',q(t('acc'))],['Exhaust fans',q(t('exh'))]
+  ]);
   put('Bathroom vanities and fixtures','vanity_count','Install Vanity - Double',t('van2'),'count');
   put('Bathroom vanities and fixtures','cabinet_count','Install Vanity (per cabinet)',t('van1')+2*t('van2'),'count');
   put('Bathroom vanities and fixtures','vanity_demo_count','Demo & Haul Off Old Vanity',t('van1')+t('van2'),'count');
@@ -1704,14 +1535,19 @@ function buildEstimate(){
   put('Bathroom vanities and fixtures','bath_accessory_count','Bath Accessory Set (towel bar, ring, paper holder)',t('acc'),'count');
   put('Bathroom vanities and fixtures','bath_accessory_count','Install Bath Accessory Set',t('acc'),'count');
   put('Bathroom vanities and fixtures','plumbing_relocate_count','Relocate Plumbing (per fixture)',t('plmv'),'count');
-  /* KITCHEN PLUMBING & APPLIANCES */
+  add('Kitchen plumbing and appliances',[
+    ['Kitchen sink (no new countertop)',q(t('ksinkonly'))],['Kitchen faucets (supply + install)',q(t('kfaucet'))],['Garbage disposals',q(t('disp'))],['Range hoods',q(t('hood'))]
+  ]);
   put('Kitchen plumbing and appliances','kitchen_sink_count','Kitchen Sink (supplied by M.A., Amazon)',t('ksinkonly')||t('ksink'),'count');
   put('Kitchen plumbing and appliances','kitchen_faucet_count','Kitchen Faucet Allowance',t('kfaucet'),'count');
   put('Kitchen plumbing and appliances','kitchen_faucet_count','Install Kitchen Faucet (incl. disposal hookup)',t('kfaucet'),'count');
   put('Kitchen plumbing and appliances','disposal_count','Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','disposal_count','Install Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','range_hood_count','Install Range Hood',t('hood'),'count');
-  /* LIGHTS & ELECTRICAL */
+  add('Lights and electrical',[
+    ['4-inch can lights',q(t('cans4'))],['6-inch can lights',q(t('cans6'))],['Can lights, size not set',q(t('cansU'))],['Extra can lights (hallways etc.)',q(n(H.cansextra))],['Total can lights',q(T.cans+n(H.cansextra))],
+    ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets (device count)',est(t('outl'),t('outlEst'))+(t('outl')>0?' = '+ceil(t('outl')/10)+' x 10-pack':''),],['Switches (device count)',est(t('sw'),t('swEst'))+(t('sw')>0?' = '+ceil(t('sw')/10)+' x 10-pack':''),],['New circuits',q(t('ckt'))]
+  ]);
   var cans=t('cans4')+t('cans6')+t('cansU');
   put('Lights and electrical','can_light_count','Commercial Electric 4" Canless LED Recessed Light',t('cans4'),'count');
   put('Lights and electrical','can_light_count','Commercial Electric 6" Canless LED Recessed Light',t('cans6'),'count');
@@ -1719,47 +1555,125 @@ function buildEstimate(){
   put('Lights and electrical','outlet_count','Replace Outlet or Switch',t('outl'),'count');
   put('Lights and electrical','outlet_count','Decora Outlet, 15A Tamper-Resistant, White (10-pack)',t('outl')>0?ceil(t('outl')/10):0,'count');
   put('Lights and electrical','switch_count','Leviton Decora Single-Pole Rocker Switch 15A, White (10-pack)',t('sw')>0?ceil(t('sw')/10):0,'count');
+  /* Switch install labour (FIX 3.6): `Replace Outlet or Switch` is fed by the OUTLET count only, so
+     switches got the 10-pack material but no install line. Feed it the switch count too - the builder
+     sums the same item across lines, so installs = outlets + switches. */
+  put('Lights and electrical','outlet_count','Replace Outlet or Switch',t('sw'),'count');
   put('Lights and electrical','light_fixture_count','Light Fixture Allowance',t('fix'),'count');
   put('Lights and electrical','light_fixture_count','Install Light Fixture',t('fix'),'count');
   put('Lights and electrical','ceiling_fan_count','Ceiling Fan Allowance',t('fans'),'count');
   put('Lights and electrical','ceiling_fan_count','Install Ceiling Fan',t('fans'),'count');
   put('Lights and electrical','new_circuit_count','Add New Dedicated Circuit',t('ckt'),'count');
   put('Lights and electrical','new_circuit_count','New Circuit Materials',t('ckt'),'count');
+  add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
   put('Safety and HVAC','smoke_detector_count','Smoke Detector (regular)',t('smoke'),'count');
   put('Safety and HVAC','smoke_detector_count','Smoke + CO Combo Detector',t('smokeco'),'count');
   put('Safety and HVAC','smoke_detector_count','Install Smoke / CO Detector',t('smoke')+t('smokeco'),'count');
   put('Safety and HVAC','ac_grate_count','Register / grate replacement',t('acgrates'),'count');
-  /* PERMITS / CLEANING */
+  add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?String(n(jb.permitn)||1):'']]);
   if(jb.permit==='yes') put('Permits','permit_count','Permit (per permit pulled)',n(jb.permitn)||1,'count');
-  if(jb.clean==='yes'&&n(jb.sqft)){
-    var sfn=n(jb.sqft),tier=sfn<1000?'Final Cleaning - under 1,000 sq ft':(sfn<1500?'Final Cleaning - 1,000 to 1,500 sq ft':(sfn<2000?'Final Cleaning - 1,500 to 2,000 sq ft':(sfn<=3000?'Final Cleaning - 2,000 to 3,000 sq ft':'Final Cleaning - over 3,000 sq ft')));
-    put('Final Cleaning','final_cleaning_sf',tier,1,'count');
-  }
-  /* WATER HEATER */
-  put('Add-ons and extras','water_heater_count','Water Heater 50-gal Gas',t('heater'),'count');
-  put('Add-ons and extras','water_heater_count','Install Water Heater',t('heater'),'count');
-  /* HVAC */
-  J.rooms.filter(function(r){return r.type==='addon-ac'}).forEach(function(r){
-    var f=r.f;
-    put('AC System','hvac_replace_count','HVAC system replacement (sub)',f.work==='replace'?1:0,'count');
-    put('AC System','hvac_service_count','HVAC service call',f.work==='repair'?1:0,'count');
-    put('AC System','ac_return_vent_count','Additional return vent',n(f.addretn),'count');
-    put('AC System','ac_supply_duct_count','Additional supply duct',n(f.addductn),'count');
+
+  /* Final cleaning */
+  var cleanTier=function(sf){
+    if(sf<1000) return 'Final Cleaning - under 1,000 sq ft';
+    if(sf<1500) return 'Final Cleaning - 1,000 to 1,500 sq ft';
+    if(sf<2000) return 'Final Cleaning - 1,500 to 2,000 sq ft';
+    if(sf<=3000) return 'Final Cleaning - 2,000 to 3,000 sq ft';
+    return 'Final Cleaning - over 3,000 sq ft';
+  };
+  if(jb.clean==='yes'&&n(jb.sqft)) add('Final Cleaning',[['Final cleaning',fmt(n(jb.sqft),0)+' sq ft - '+cleanTier(n(jb.sqft))]]);
+  if(jb.clean==='yes'&&n(jb.sqft)) put('Final Cleaning','final_cleaning_sf',cleanTier(n(jb.sqft)),1,'count');
+
+  /* ALSO IN SCOPE picks the library cannot price: shown as a visible line, never silently $0 */
+  var alsoCustom=[];
+  if(oth.indexOf('insul')>=0) alsoCustom.push(['Insulation','CUSTOM PRICE NEEDED (get a quote from the sub)']);
+  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){alsoCustom.push(['Covered Patio / Structural Exterior','CUSTOM PRICE NEEDED (get a quote from the sub)'])});
+  add('Also in scope - custom pricing needed',alsoCustom);
+
+  /* Add-ons */
+  J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){
+    var f=r.f,re=roofEst(),sq=n(f.sq)||(re?re.order:0);
+    add(r.name||'Roof',[
+      ['Roof squares',n(f.sq)?fmt(n(f.sq),1):(re?'about '+fmt(re.order,1)+' (estimated)':'')],
+      ['Estimate basis',!n(f.sq)&&re?fmt(re.foot,0)+' sq ft footprint, '+re.rise+'/12 pitch, 10% overhang, 10% waste':''],
+      ['Layers to tear off',f.ly||''],['Decking repair',q(n(f.deck),'sheets')],
+      ['Note',sq?'':'Enter squares or the house square footage']
+    ]);
+    /* FIX 3.2 - roof replacement was emitted by the PDF but NOT the export. Only a MEASURED
+       square count is priced; a house-sqft estimate raises a CHECK, never an invented number. */
+    if(n(f.sq)){
+      put('Roof','roof_squares','Roof Replacement — Tear-Off, Decking & Install (per square)',n(f.sq),'count',true);
+      if(n(f.ly)>1) put('Roof','roof_squares','Additional Layer Tear-Off (per square)',n(f.sq)*(n(f.ly)-1),'count',true);
+      put('Roof','roof_deck_sheets','Roof Decking Replacement (per sheet)',n(f.deck),'count',true);
+    }
   });
-  /* DRIVEWAY */
+  J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
+    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
+    put('Gutters','gutter_lf','5" Seamless Aluminum Gutter (installed)',n(r.f.lf),'lf',true);
+  });
+  J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){
+    var f=r.f,cnt=n(f.pcount)||1;
+    var WK={like:'Like-for-like 200A panel replacement',upgrade:'100A to 200A service upgrade',meter:'Outdoor disconnect / meter-main combo'};
+    var CAT={like:'Electrical Panel Replacement — 200A (like-for-like)',upgrade:'Electrical Service Upgrade — 100A to 200A (meter base + service entrance)',meter:'Outdoor Disconnect / Meter-Main Combo (2023 NEC)'};
+    var KEY={like:'panel_count',upgrade:'service_upgrade_count',meter:'panel_count'};
+    add(r.name||'Main electrical panel',[
+      ['Kind of work',WK[f.pwork]||'Not picked'],
+      ['Catalog item',CAT[f.pwork]||'Pick the kind of work'],
+      ['Count',q(cnt)],
+      ['Notes',f.notes||'']
+    ]);
+    /* FIX 3.1 - the panel add-on emitted nothing, giving away a ~$3,500 upgrade for free. */
+    if(CAT[f.pwork]) put('Main electrical panel',KEY[f.pwork],CAT[f.pwork],cnt,'count',true);
+  });
+
+  /* Driveway / flatwork: subbed concrete, priced from the ★ Concrete & Flatwork catalogue group */
   J.rooms.filter(function(r){return r.type==='addon-driveway'}).forEach(function(r){
-    var f=r.f;
-    if(f.kind==='One-car garage driveway') put('Driveway','driveway_count','Driveway - One-Car Garage (concrete, sub)',1,'count');
-    else if(f.kind==='Two-car garage driveway') put('Driveway','driveway_count','Driveway - Two-Car Garage (concrete, sub)',1,'count');
-    else if(f.kind==='Driveway - per square foot') put('Driveway','driveway_sf','Concrete Driveway - per square foot (sub)',n(f.sf),'sf');
-    else if(f.kind==='Concrete sidewalk'){put('Driveway','sidewalk_sf','Concrete Sidewalk - per square foot (sub)',n(f.sf),'sf');put('Driveway','sidewalk_count','Concrete Sidewalk - typical run (sub)',n(f.sf)?0:(n(f.lf)?1:0),'count');}
+    var f=r.f,dk=f.kind,L=[];
+    if(dk==='One-car garage driveway') L.push(['Driveway - One-Car Garage (concrete, sub)','1']);
+    else if(dk==='Two-car garage driveway') L.push(['Driveway - Two-Car Garage (concrete, sub)','1']);
+    else if(dk==='Driveway - per square foot'){ if(n(f.sf)) L.push(['Concrete Driveway - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']); }
+    else if(dk==='Concrete sidewalk'){
+      if(n(f.sf)) L.push(['Concrete Sidewalk - per square foot (sub)',fmt(n(f.sf),0)+' sq ft']);
+      else if(n(f.lf)) L.push(['Concrete Sidewalk - typical run (sub)','1 ('+fmt(n(f.lf),0)+' lin ft)']);
+      else L.push(['Concrete sidewalk (sub)','SIZE NEEDED - enter the square feet, or confirm the typical 4 ft x 30 ft run, before this is priced']);
+    }
+    if(L.length) add(r.name||'Driveway',L);
+    if(dk==='One-car garage driveway') put('Driveway','driveway_count','Driveway - One-Car Garage (concrete, sub)',1,'count',true);
+    else if(dk==='Two-car garage driveway') put('Driveway','driveway_count','Driveway - Two-Car Garage (concrete, sub)',1,'count',true);
+    else if(dk==='Driveway - per square foot') put('Driveway','driveway_sf','Concrete Driveway - per square foot (sub)',n(f.sf),'sf',true);
+    else if(dk==='Concrete sidewalk'){put('Driveway','sidewalk_sf','Concrete Sidewalk - per square foot (sub)',n(f.sf),'sf',true);put('Driveway','sidewalk_count','Concrete Sidewalk - typical run (sub)',n(f.sf)?0:(n(f.lf)?1:0),'count',true);}
   });
-  /* EXTERIOR */
+
+  /* Covered patio */
+  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){
+    var f=r.f,L=[];
+    if(n(f.coverlf)) L.push(['Patio cover length',fmt(n(f.coverlf),0)+' lin ft']);
+    if(n(f.postsn)) L.push(['Patio posts',q(n(f.postsn))]);
+    if(n(f.slabsf)) L.push(['Patio slab extension',fmt(n(f.slabsf),0)+' sq ft']);
+    if(f.stain==='yes') L.push(['Patio stain / seal','Yes']);
+    L.push(['Patio price','CUSTOM PRICE NEEDED (get a quote from the sub) - no patio carrier in the library']);
+    add(r.name||'Covered Patio',L);
+  });
+  if(hall) add('Hallway allowance',[
+    ['Floor',fmt(hs,0)+' sq ft'+(n(H.hallsf)?'':' (typical)')+(H.hallflr&&H.hallflr!=='none'?', '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr]):'')],
+    ['Baseboard',fmt(hb,0)+' lin ft'+(n(H.hallbb)?'':' (typical)')],
+    ['Wall paint',fmt(hwl,0)+' sq ft'+(n(H.hallwall)?'':' (typical)')]
+  ]);
+
+  /* Exterior */
   J.rooms.filter(function(r){return r.type==='addon-exterior'}).forEach(function(r){
-    var f=r.f,paintSF=f.paint==='yes'?n(f.paintsf):0,extrim=n(f.trim4)+n(f.trim6);
-    put('Exterior','exterior_paint_sf','Exterior Paint Labor (per SF paintable)',paintSF,'sf');
-    put('Exterior','exterior_paint_sf','Exterior Paint (gallon) — ~1 per 175 SF',paintSF>0?ceil(paintSF/175):0,'count');
-    put('Exterior','paint_caulk_sf','Caulk — Sherwin-Williams 950A (Exterior Paint & Trim)',paintSF>0?ceil(paintSF/100):0,'count');
+    var f=r.f,paintSFx=f.paint==='yes'?n(f.paintsf):0,extrim=n(f.trim4)+n(f.trim6),L=[];
+    if(paintSFx>0){L.push(['Exterior Paint Labor (per SF paintable)',fmt(paintSFx,0)+' sq ft']);L.push(['Exterior Paint (gallon) — ~1 per 175 SF',ceil(paintSFx/175)+' gal']);L.push(['Caulk — Sherwin-Williams 950A (Exterior Paint & Trim)',ceil(paintSFx/100)+' tube(s)'])}
+    if(f.fascia==='yes'){L.push(['Fascia Board (per LF)',q(n(f.fascialf),'lin ft')]);L.push(['Fascia Replacement Labor (per LF)',q(n(f.fascialf),'lin ft')])}
+    if(n(f.trim4)) L.push(['Exterior Trim 4" (per LF)',fmt(n(f.trim4),0)+' lin ft']);
+    if(n(f.trim6)) L.push(['Exterior Trim 6" (per LF)',fmt(n(f.trim6),0)+' lin ft']);
+    if(extrim>0) L.push(['Exterior Trim Install Labor (per LF)',fmt(extrim,0)+' lin ft']);
+    if((f.siding==='repair'||f.siding==='replace')&&n(f.sidingsf)) L.push([(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),fmt(n(f.sidingsf),0)+' sq ft']);
+    if(f.stone==='yes'&&n(f.stonesf)) L.push([(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),n(f.stonesf)<=10?'1 (5-10 sq ft band)':fmt(n(f.stonesf),0)+' sq ft']);
+    add(r.name||'Exterior',L);
+    put('Exterior','exterior_paint_sf','Exterior Paint Labor (per SF paintable)',paintSFx,'sf');
+    put('Exterior','exterior_paint_sf','Exterior Paint (gallon) — ~1 per 175 SF',paintSFx>0?ceil(paintSFx/175):0,'count');
+    put('Exterior','paint_caulk_sf','Caulk — Sherwin-Williams 950A (Exterior Paint & Trim)',paintSFx>0?ceil(paintSFx/100):0,'count');
     put('Exterior','fascia_lf','Fascia Board (per LF)',f.fascia==='yes'?n(f.fascialf):0,'lf');
     put('Exterior','fascia_lf','Fascia Replacement Labor (per LF)',f.fascia==='yes'?n(f.fascialf):0,'lf');
     put('Exterior','exterior_trim_lf','Exterior Trim 4" (per LF)',n(f.trim4),'lf');
@@ -1768,33 +1682,100 @@ function buildEstimate(){
     put('Exterior','siding_sf',(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),(f.siding==='repair'||f.siding==='replace')?n(f.sidingsf):0,'sf');
     put('Exterior','stone_repair_sf',(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),(f.stone==='yes')?n(f.stonesf):0,'sf');
   });
-  /* PRESSURE WASHING */
+
+  /* Pressure Washing */
   var pwScopes={},PW={onecar:'Pressure Wash - One-Car Driveway (porches included)',twocar:'Pressure Wash - Two-Car Driveway (porches included)',exprep:'Pressure Wash - House Exterior, Prep for Paint',exchem:'Pressure Wash - House Exterior, Chemical Wash'};
   J.rooms.filter(function(r){return r.type==='addon-pressure'}).forEach(function(r){
-    var f=r.f;
-    if(PW[f.pwscope]){put('Pressure Washing','pressure_wash_count',PW[f.pwscope],1,'count');pwScopes[f.pwscope]=1}
+    var f=r.f,L=[];
+    if(PW[f.pwscope]){L.push([PW[f.pwscope],'1']);pwScopes[f.pwscope]=1}
+    else T.notes.push((r.name||'Pressure Washing')+': pressure washing - pick the scope (one-car driveway, two-car driveway, house exterior prep, or house exterior chemical wash), or nothing prices');
+    if(n(f.pwextra)) L.push(['Pressure Wash - Additional Surface / Patio (each)',fmt(n(f.pwextra),0)]);
+    if(L.length) add(r.name||'Pressure Washing',L);
+    if(PW[f.pwscope]) put('Pressure Washing','pressure_wash_count',PW[f.pwscope],1,'count');
     put('Pressure Washing','pressure_wash_extra_count','Pressure Wash - Additional Surface / Patio (each)',n(f.pwextra),'count');
   });
   var extPainted=J.rooms.some(function(r){return r.type==='addon-exterior'&&r.f.paint==='yes'});
+  if(extPainted&&!pwScopes.exprep) add('Pressure Washing (auto - exterior is being painted)',[['Pressure Wash - House Exterior, Prep for Paint','1']]);
   if(extPainted&&!pwScopes.exprep) put('Pressure Washing','pressure_wash_count','Pressure Wash - House Exterior, Prep for Paint',1,'count');
-  /* FENCE / LANDSCAPING */
+
+  /* AC system */
+  J.rooms.filter(function(r){return r.type==='addon-ac'}).forEach(function(r){
+    var f=r.f,L=[];
+    if(f.work==='replace') L.push(['HVAC system replacement (sub)','1'+(f.tons?' - '+f.tons:'')]);
+    else if(f.work==='repair') L.push(['HVAC service call','1']);
+    if(n(f.addretn)) L.push(['Additional return vent',fmt(n(f.addretn),0)]);
+    if(n(f.addductn)) L.push(['Additional supply duct',fmt(n(f.addductn),0)]);
+    add(r.name||'AC System',L);
+    put('AC System','hvac_replace_count','HVAC system replacement (sub)',f.work==='replace'?1:0,'count',true);
+    put('AC System','hvac_service_count','HVAC service call',f.work==='repair'?1:0,'count',true);
+    put('AC System','ac_return_vent_count','Additional return vent',n(f.addretn),'count',true);
+    put('AC System','ac_supply_duct_count','Additional supply duct',n(f.addductn),'count',true);
+  });
+
+  /* Landscaping / fence */
   J.rooms.filter(function(r){return r.type==='addon-landscaping'&&r.f.fence==='yes'}).forEach(function(r){
-    var f=r.f;
-    put('Landscaping','fence_lf','6\' Privacy Fence Materials (per LF)',n(f.fencelf),'lf');
+    var f=r.f,L=[];
+    if(n(f.fencelf)){L.push(['6 ft privacy fence materials (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Fence installation labor (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Remove & haul old fence (per LF)',fmt(n(f.fencelf),0)+' lin ft'])}
+    if(n(f.gates)) L.push(['Fence gates',fmt(n(f.gates),0)+' (materials + installation each)']);
+    add(r.name||'Landscaping',L);
+    put('Landscaping','fence_lf',"6' Privacy Fence Materials (per LF)",n(f.fencelf),'lf');
     put('Landscaping','fence_lf','Fence Installation Labor (per LF)',n(f.fencelf),'lf');
     put('Landscaping','fence_lf','Remove & Haul Old Fence (per LF)',n(f.fencelf),'lf');
     put('Landscaping','fence_gate_count','Fence Gate Materials',n(f.gates),'count');
     put('Landscaping','fence_gate_count','Fence Gate Installation',n(f.gates),'count');
   });
-  /* CUSTOM PRICE NEEDED - no catalogue carrier; emitted keyless so the build FLAGS them */
-  var oth=Array.isArray(H.other)?H.other:[];
-  if(oth.indexOf('insul')>=0) put('Custom pricing needed',null,'Insulation - CUSTOM PRICE NEEDED (sub quote)',1,'count');
-  J.rooms.filter(function(r){return r.type==='addon-patio'}).forEach(function(r){
-    put('Custom pricing needed',null,'Covered Patio / Structural Exterior - CUSTOM PRICE NEEDED (sub quote)',1,'count');
+
+  /* Fireplace (FIX 3.3): the room form captures mantle + clean; the catalogue carries priced
+     carriers, so wire them instead of dropping the scope. */
+  J.rooms.forEach(function(r){
+    var f=r.f;if(f.fp!=='yes') return;
+    var nm=r.name||TYPES[r.type],mantleDims=(f.fpmantlerows||[]).length>0;
+    add(nm+' fireplace',[
+      ['Fireplace',f.fpmat?('Material: '+f.fpmat):'Yes'],
+      ['Cleaning',(f.fpclean&&f.fpclean.length)?(f.fpclean.join(', ')+(n(f.fpcleansf)?' ('+fmt(n(f.fpcleansf),0)+' sq ft)':'')):''],
+      ['Mantle',f.fpmantle==='new'?(mantleDims?'New - custom (dimensions entered)':'New - stock'):(f.fpmantle==='keep'?'Leave existing':'')]
+    ]);
+    if(f.fpclean&&f.fpclean.length) put('Fireplace','fireplace_clean_count','Fireplace clean & service',1,'count',true);
+    if(f.fpmantle==='new') put('Fireplace','fireplace_mantle_count',mantleDims?'Fireplace mantle - custom':'Fireplace mantle - stock',1,'count',true);
   });
-  return {job:{id:J.id,addr:J.job.addr||'',client:J.job.client||'',date:J.job.date||'',sqft:J.job.sqft||'',permit:J.job.permit||'',permitn:J.job.permitn||'',clean:J.job.clean||'',phone:J.job.phone||'',email:J.job.email||''},
-          generated:new Date().toISOString(),form:'walkthrough/index.html',lines:L};
+
+  /* Extras that price against a named carrier */
+  var extras=[];
+  if(t('ucl')>0){
+    if(t('uclfix')>0) extras.push(['Under-Cabinet Light Fixture',fmt(t('uclfix'),0)+' fixture(s)']);
+    if(t('uclruns')>0) extras.push(['Under-Cabinet Lighting Wire Drop',fmt(t('uclruns'),0)+' wire drop(s)']);
+  }
+  if(t('plmv')>0) extras.push(['Relocate Plumbing (per fixture)','1 (per fixture - confirm the count)']);
+  if(t('heater')>0){extras.push(['Water Heater 50-gal Gas','1']);extras.push(['Install Water Heater','1'])}
+  add('Add-ons and extras',extras);
+  put('Add-ons and extras','water_heater_count','Water Heater 50-gal Gas',t('heater'),'count');
+  put('Add-ons and extras','water_heater_count','Install Water Heater',t('heater'),'count');
+  add('Overview',[['Rooms in walkthrough',q(J.rooms.length)]]);
+
+  /* ---------- CHECK BEFORE PRICING (structured) ----------
+     Every scope the takeoff cannot price becomes a visible $0 line on the BUDGET (excluded from the
+     proposal) via the build's checks channel - so a hole can never again be invisible. */
+  if(t('ctneed')>0) chk('Countertops','Countertop - SQUARE FOOTAGE NEEDS TO BE CALCULATED','countertop not measured, so the countertop price stays at 0 - measure the tops and re-export','sf');
+  if(bsNeed) chk('Backsplash','Backsplash - SQUARE FOOTAGE NEEDS TO BE CALCULATED','backsplash length and height not entered, so the backsplash price stays at 0','sf');
+  if(oth.indexOf('insul')>=0) chk('Custom pricing needed','Insulation - CUSTOM PRICE NEEDED (sub quote)','insulation is sub-quoted - no catalogue price','');
+  if(J.rooms.some(function(r){return r.type==='addon-patio'})) chk('Custom pricing needed','Covered Patio / Structural Exterior - CUSTOM PRICE NEEDED (sub quote)','no patio carrier in the library','');
+  if(t('closetbuild')>0) chk('Beams and closets','Closet build-out - CUSTOM PRICE NEEDED (no catalogue item)','full closet build-out has no catalogue item yet - needs a price from Mason','');
+  J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){ if(!(n(r.f.sq)>0)) chk('Roof','Roof - SQUARES NEEDED','enter the roof squares (or the house square footage) or the roof stays at 0',''); });
+  J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){ if(!r.f.pwork) chk('Main electrical panel','Main electrical panel - PICK THE KIND OF WORK','pick like-for-like / upgrade / meter-main or the panel stays at 0',''); });
+  if((anyPaint||H.intscope==='whole')&&paintSF<=0) chk('Interior paint','Interior paint - MEASUREMENT NEEDED','enter the room sizes, or the home square footage on the Job tab, or the paint stays out','sf');
+  if(t('ucl')>0&&!t('uclfix')&&!t('uclruns')) chk('Cabinets','Under-cabinet lighting - COUNT NEEDED','ucl is on but neither wire drops nor fixtures are entered','');
+
+  return {groups:g,lines:ML,checks:CK};
 }
+/* The PDF / summary render the human-readable GROUPS; the JSON export reads the SAME object's
+   lines + checks. Both consume computeTakeoff(), so neither can drift from the other. */
+function takeoff(){return computeTakeoff().groups}
+function buildEstimate(){
+  var TO=computeTakeoff();
+  return {job:{id:J.id,addr:J.job.addr||'',client:J.job.client||'',date:J.job.date||'',sqft:J.job.sqft||'',permit:J.job.permit||'',permitn:J.job.permitn||'',clean:J.job.clean||'',phone:J.job.phone||'',email:J.job.email||''},
+          generated:new Date().toISOString(),form:'walkthrough/index.html',lines:TO.lines,checks:TO.checks};
+}
+
 function takeoffJSON(){return buildEstimate()}
 /* expose the takeoff for automation / the one-click build script */
 if(typeof window!=='undefined'){window.takeoffJSON=takeoffJSON;window.buildEstimate=buildEstimate;}
