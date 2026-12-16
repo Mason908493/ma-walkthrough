@@ -1601,8 +1601,8 @@ function buildEstimate(){
     }
   });
   if(anyStone) put('Countertops','countertop_sf','Slab Delivery Fee',1,'count');
-  put('Countertops',null,'Kitchen Sink Cutout (large)',t('ksink'),'count');
-  put('Countertops',null,'Bathroom Sink Cutout',t('bsinkcut'),'count');
+  put('Countertops','kitchen_sink_count','Kitchen Sink Cutout (large)',t('ksink'),'count');
+  put('Countertops','bathroom_sink_cutout_count','Bathroom Sink Cutout',t('bsinkcut'),'count');
   /* BACKSPLASH */
   var bsf=t('bssf'),bsNeed=t('bsneed')>0;
   if(bsf>0){
@@ -1634,7 +1634,7 @@ function buildEstimate(){
   put('Flooring','floor_remove_sf','Remove Existing Tile (per SF) (Tile demo)',remT,'sf');
   if(remT>0&&remT<150) put('Flooring','floor_remove_sf','Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',1,'count');
   put('Flooring','floor_transition_count','Floor Transition — LVP',n(H.trans),'count');
-  put('Flooring',null,'Quarter Round (stick) (Flooring)',t('qr'),'lf');
+  put('Flooring','quarter_round_lf','Quarter Round (stick) (Flooring)',t('qr'),'lf');
   /* BASEBOARD */
   var bbT=T.bb+n(H.bbextra)+ (H.hall==='yes'?(n(H.hallbb)||30):0);
   var bl=bbLen();
@@ -1689,7 +1689,7 @@ function buildEstimate(){
   /* VANITIES & FIXTURES */
   put('Bathroom vanities and fixtures','vanity_count','Install Vanity - Double',t('van2'),'count');
   put('Bathroom vanities and fixtures','cabinet_count','Install Vanity (per cabinet)',t('van1')+2*t('van2'),'count');
-  put('Bathroom vanities and fixtures',null,'Demo & Haul Off Old Vanity',t('van1')+t('van2'),'count');
+  put('Bathroom vanities and fixtures','vanity_demo_count','Demo & Haul Off Old Vanity',t('van1')+t('van2'),'count');
   put('Bathroom vanities and fixtures','toilet_count','Toilet Allowance — Basic (incl. wax ring)',t('toiletB'),'count');
   put('Bathroom vanities and fixtures','toilet_count','Toilet Allowance — Upgraded (incl. wax ring)',t('toiletU'),'count');
   put('Bathroom vanities and fixtures','toilet_count','Install Toilet',t('toiletB')+t('toiletU')+t('toiletX'),'count');
@@ -1705,9 +1705,9 @@ function buildEstimate(){
   put('Bathroom vanities and fixtures','bath_accessory_count','Install Bath Accessory Set',t('acc'),'count');
   put('Bathroom vanities and fixtures','plumbing_relocate_count','Relocate Plumbing (per fixture)',t('plmv'),'count');
   /* KITCHEN PLUMBING & APPLIANCES */
-  put('Kitchen plumbing and appliances',null,'Kitchen Sink (supplied by M.A., Amazon)',t('ksinkonly')||t('ksink'),'count');
-  put('Kitchen plumbing and appliances',null,'Kitchen Faucet Allowance',t('kfaucet'),'count');
-  put('Kitchen plumbing and appliances',null,'Install Kitchen Faucet (incl. disposal hookup)',t('kfaucet'),'count');
+  put('Kitchen plumbing and appliances','kitchen_sink_count','Kitchen Sink (supplied by M.A., Amazon)',t('ksinkonly')||t('ksink'),'count');
+  put('Kitchen plumbing and appliances','kitchen_faucet_count','Kitchen Faucet Allowance',t('kfaucet'),'count');
+  put('Kitchen plumbing and appliances','kitchen_faucet_count','Install Kitchen Faucet (incl. disposal hookup)',t('kfaucet'),'count');
   put('Kitchen plumbing and appliances','disposal_count','Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','disposal_count','Install Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','range_hood_count','Install Range Hood',t('hood'),'count');
