@@ -221,10 +221,16 @@ function ok(when,d){
     return !!d[w];
   });
 }
-var perim=function(d){return n(d.len)&&n(d.wid)?2*(n(d.len)+n(d.wid)):0};
-var wallArea=function(d){return perim(d)*(n(d.ceil)||8)};
+/* Room Size fields are FEET. A value >= 40 is not a plausible room dimension in feet, so it was
+   typed in INCHES (a 144 x 132 x 96 kitchen is really 12 x 11 x 8 ft). Convert to feet so every
+   area stays sane, and flag it in the summary. This is what produced 52,992 sq ft of wall area. */
+var DIMIN=40;
+var dim=function(v){v=n(v);return v?(v>=DIMIN?v/12:v):0};
+var dimLooksIn=function(d){return ['len','wid','ceil'].some(function(k){return n(d[k])>=DIMIN})};
+var perim=function(d){return n(d.len)&&n(d.wid)?2*(dim(d.len)+dim(d.wid)):0};
+var wallArea=function(d){return perim(d)*(dim(d.ceil)||8)};
 var rowsSF=function(rows){return (rows||[]).reduce(function(a,r){return a+n(r.l)*n(r.d)/144},0)};
-var roomSF=function(d){return n(d.len)&&n(d.wid)?n(d.len)*n(d.wid):0};
+var roomSF=function(d){return n(d.len)&&n(d.wid)?dim(d.len)*dim(d.wid):0};
 var pmHint=function(d){return perim(d)?'Leave blank to use the room perimeter ('+fmt(perim(d),0)+' ft). Door openings are not subtracted.':''};
 var blankRoom=function(k){return function(d){return roomSF(d)&&!n(d[k])?'Blank = room size ('+fmt(roomSF(d),0)+' sq ft).':''}};
 var roomPH=function(d){return roomSF(d)?fmt(roomSF(d),0):''};
@@ -557,6 +563,7 @@ function bathSecs(){
       SUB(F.num('ftile','Shower floor tile',{unit:'sq ft',when:[SH,function(d){return d.shwpan!=='pan'}],dph:function(d){var s=n(d.shwW)*n(d.shwD)/144;return s?fmt(s,0):''}})),
       SUB(W(3,F.num('niche','Niches',{unit:'count',when:TL,hint:'One niche is included. Type a number to change it.',dph:function(){return '1'}}))),
       SUB(W(3,F.num('shwedge','Edge trim sticks (8 ft)',{unit:'count',when:TL}))),
+      SUB(W(3,F.num('shwheads','Shower heads',{unit:'count',when:TL,def:1,hint:'Count every shower head. Each head needs its own valve + trim kit. Default 1.'}))),
       SUB(F.seg('bench','Bench / seat',YN,{when:SH,hint:'Walk-in and conversion only.'})),
       SUB(F.txt('tilenote','Tile size / color',{when:TL})),
       F.calc('shwold','Old entry',function(d){var b=[];if(d.tubsize)b.push('tub size '+d.tubsize);if(n(d.surround))b.push('tub surround '+fmt(n(d.surround),0)+' sq ft');return b.join(', ')},{when:function(d){return d.tubsize||n(d.surround)}})
@@ -694,7 +701,7 @@ function roomSecs(type){
   ];
 }
 function jobSecs(){return [
-  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date')]},
+  {title:'The house',fields:[F.txt('addr','Address',{ph:'123 Main St'}),F.txt('client','Client name'),W(3,F.txt('phone','Phone')),W(3,F.txt('email','Email')),F.date('date','Walkthrough date'),F.seg('permit','Are we pulling permits?',YN,{hint:'Yes adds a Permit line (one per permit pulled) to the takeoff.'})]},
   {title:'Schedule',fields:[
     F.seg('startmode','Estimated start',[['date','Pick a date'],['asap','Start ASAP']]),
     SUB(F.date('startdate','Start date',{when:'startmode=date'})),
@@ -936,6 +943,7 @@ function totals(){
   };
   J.rooms.forEach(function(r){
     var f=r.f,rs=roomSF(f),nm=r.name||TYPES[r.type];
+    if(dimLooksIn(f)) T.notes.push(nm+': size '+[f.len,f.wid,f.ceil].filter(function(x){return n(x)}).join(' x ')+' looks like inches - treated as feet ('+fmt(dim(f.len))+' x '+fmt(dim(f.wid))+' x '+fmt(dim(f.ceil))+' ft). Confirm the room size.');
     /* flooring: blank square feet use the room size */
     if(['lvp','carpet','tile'].indexOf(f.flr)>=0){
       var fs=n(f.flrsf)||rs;A(f.flr,fs);if(!n(f.flrsf)) A('flrEst',fs);
@@ -1006,7 +1014,7 @@ function totals(){
         else{T.bsneed=(T.bsneed||0)+1;T.notes.push(nm+': SQUARE FOOTAGE NEEDS TO BE CALCULATED - backsplash length and height not entered, so the backsplash price stays at 0')}
       }
       if(f.ct!=='replace'&&f.sink==='replace') A('ksinkonly',1);
-      if(f.faucetnew==='yes'){A('kfaucet',1);T.notes.push(nm+': new kitchen faucet needs a price'+(f.faucet?' ('+f.faucet+')':''))}
+      if(f.faucetnew==='yes'){A('kfaucet',1)}
       if(f.disp==='yes') A('disp',1);
       if(f.hood==='new') A('hood',1);
       if(f.ucl==='yes'){A('ucl',1);A('uclruns',n(f.uclruns));A('uclfix',n(f.uclfix));if(f.uclceil) A('uclceil',1)}
@@ -1018,7 +1026,7 @@ function totals(){
       if(s==='tubretile') A('tubretile',1);
       if((s==='tubretile'&&f.tubref!=='no')||s==='refinonly') A('refin',1);
       if(tl){
-        A('valve',1);
+        A('valve',n(f.shwheads)||1);
         A('wtile',n(f.wtile)||(2*n(f.shwD)+n(f.shwW))*n(f.shwH)/144);
         A('shwedge',n(f.shwedge));
         var nn=(f.niche===undefined||f.niche==='')?1:n(f.niche);A('niche',nn);if(nn>0) T.nicherooms.push(nm);
@@ -1114,6 +1122,11 @@ function takeoff(){
   var hall=H.hall==='yes',hs=hall?(n(H.hallsf)||50):0,hb=hall?(n(H.hallbb)||30):0,hwl=hall?(n(H.hallwall)||200):0;
   if(hall&&['lvp','carpet','tile'].indexOf(H.hallflr)>=0){T[H.hallflr]=t(H.hallflr)+hs;if(H.hallflr==='lvp') T.lvpstd=t('lvpstd')+hs}
   if(hall&&!H.hallflr) T.notes.push('Hallway allowance: pick the hallway floor type');
+  /* paint: an unanswered paint question must BLOCK (raise a check), never silently drop the line */
+  var anyPaint=J.rooms.some(function(r){return (r.f.pt||[]).length});
+  if(anyPaint&&!H.intscope) T.notes.push('Interior paint: pick how paint is priced (Whole house or Room by room) on the House tab, or the paint line stays out');
+  if(anyPaint&&H.intscope==='whole'&&!n(jb.sqft)) T.notes.push('Interior paint: enter the home\'s total square footage on the Job tab, or the paint line stays out');
+  if(anyPaint&&H.intscope==='rooms'&&t('paintnosize')>0&&!n(jb.sqft)) T.notes.push('Interior paint: a painted room has no size and there is no home square footage on the Job tab, so the paint line stays out');
   add('Check before pricing',T.notes.map(function(x,i){return [String(i+1),x]}));
 
   /* Cabinets */
@@ -1222,8 +1235,20 @@ function takeoff(){
     ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
   ]);
 
-  /* Interior paint: whole house is $2 per sq ft of the home; room by room uses the painted rooms' floor area */
-  var paintSF=H.intscope==='whole'?n(jb.sqft):(H.intscope==='rooms'?t('paintfloor')+hs:0),wallsTot=t('wallsf')+hwl;
+  /* Interior paint: whole house is $2 per sq ft of the home; room by room uses the painted rooms'
+     floor area. If a painted room has no size the room-by-room total cannot be trusted, so fall
+     back to the HOME's square footage (a real number) and say so. No home square footage either =
+     the paint line stays out and a CHECK BEFORE PRICING entry is raised (see above). */
+  var paintSF,paintEst='';
+  if(H.intscope==='whole'){paintSF=n(jb.sqft)}
+  else if(H.intscope==='rooms'){
+    paintSF=t('paintfloor')+hs;
+    if(t('paintnosize')>0){
+      if(n(jb.sqft)){paintSF=n(jb.sqft);paintEst=' (estimated from the home\'s '+fmt(n(jb.sqft),0)+' sq ft - room square footages still needed)'}
+      else paintSF=0;
+    }
+  } else paintSF=0;
+  var wallsTot=t('wallsf')+hwl;
   var byRoom=J.rooms.map(function(r){
     var f=r.f,pt=f.pt||[];if(!pt.length) return null;
     var bits=[];
@@ -1236,7 +1261,7 @@ function takeoff(){
   }).filter(Boolean);
   add('Interior paint',[
     ['Pricing',H.intscope==='whole'?'Whole house':(H.intscope==='rooms'?'Room by room':(byRoom.length?'Not picked yet (House tab)':''))],
-    ['Paint labor ($2 per sq ft)',paintSF>0?fmt(paintSF,0)+' sq ft'+(H.intscope==='whole'?' of home':' (painted rooms floor area'+(hs?', with hallway':'')+')'):(H.intscope==='whole'?'Enter total square footage on the Job tab':'')],
+    ['Paint labor ($2 per sq ft)',paintSF>0?(fmt(paintSF,0)+' sq ft'+(paintEst?paintEst:(H.intscope==='whole'?' of home':' (painted rooms floor area'+(hs?', with hallway':'')+')'))):(H.intscope==='whole'?'Enter total square footage on the Job tab':(H.intscope==='rooms'?'Enter room sizes, or the home square footage on the Job tab':''))],
     ['Paint (1 gal per 50 sq ft)',paintSF>0?ceil(paintSF/50)+' gal':''],
     ['Caulk (1 tube per 100 sq ft)',paintSF>0?String(ceil(paintSF/100)):''],
     ['Rooms with no size',H.intscope==='rooms'&&t('paintnosize')?fmt(t('paintnosize'),0)+' painted room(s) have no length and width':''],
@@ -1277,6 +1302,7 @@ function takeoff(){
     ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets',est(t('outl'),t('outlEst'))],['Switches',est(t('sw'),t('swEst'))],['New circuits',q(t('ckt'))]
   ]);
   add('Safety and HVAC',[['Smoke detectors',q(t('smoke'))],['Smoke + CO combo detectors',q(t('smokeco'))],['AC vent / return grates',q(t('acgrates'))]]);
+  add('Permits',[['Are we pulling permits?',jb.permit==='yes'?'Yes':(jb.permit==='no'?'No':'')],['Permit (per permit pulled)',jb.permit==='yes'?'1':'']]);
 
   /* Add-ons */
   J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){
