@@ -1002,9 +1002,10 @@ function totals(){
     if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)) T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');A('dwretex',n(f.dwretex));
     if(f.popcorn==='yes') A('popsf',rs);
     if(['light','med','heavy'].indexOf(f.dw)>=0&&!n(f.dwpatch)&&!n(f.dwtex)&&!n(f.dwsheets)&&!n(f.dwretex)) T.notes.push(nm+': old drywall entry ('+({light:'light',med:'medium',heavy:'heavy'}[f.dw])+(n(f.dwsf)?', '+fmt(n(f.dwsf),0)+' sq ft':'')+') needs re-entering as counts');
-    if(f.beam==='yes'&&f.beamwork==='clean') A('beamclean',n(f.beamlf));
-    if(f.beam==='yes'&&f.beamwork==='restain') A('beamstain',n(f.beamlf));
-    if(f.beam==='no'&&f.beamnew==='yes') A('beamnew',n(f.beamnewlf));
+    if(f.beam==='yes'&&f.beamwork==='clean'){A('beamclean',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
+    if(f.beam==='yes'&&f.beamwork==='restain'){A('beamstain',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
+    if(f.beam==='no'&&f.beamnew==='yes'){A('beamnew',n(f.beamnewlf));if(!n(f.beamnewlf)) T.beamneed=(T.beamneed||0)+1}
+    if(T.beamneed&&!T.beamneedNote){T.beamneedNote=1;T.notes.push(nm+': beam work selected but no beam length entered, so the beam price stays out')}
     if(f.closetbuild){A('closetbuild',1);T.closetrooms.push(nm)}
     /* cabinets (kitchen, or bathroom additional cabinets) */
     if((r.type==='kitchen'&&f.cab==='replace')||(r.type==='bath'&&f.bcab==='replace')){
@@ -1365,11 +1366,23 @@ function computeTakeoff(){
   if(remT>0&&remT<150) put('Flooring','floor_remove_sf','Tile Demo — Minimum Charge (under 150 SF) (Tile demo)',1,'count');
   put('Flooring','floor_transition_count','Floor Transition — LVP',n(H.trans),'count');
   put('Flooring','quarter_round_lf','Quarter Round (stick) (Flooring)',t('qr'),'lf');
+  /* FIX 1 - `Remove other flooring` (remother: other / glued-down) had no priced line AND no check,
+     so the scope was invisible. The library has no price for it -> a CHECK. */
+  if(t('remother')>0) chk('Flooring','Remove other flooring - CUSTOM PRICE NEEDED (no catalogue price)','removing flooring the library does not price (other / glued-down), '+fmt(t('remother'),0)+' sq ft - get a price','sf');
 
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
     ['Handrail',n(H.stairs)>0&&(H.stairrail==='one'||H.stairrail==='both')?(H.stairrail==='both'?'Both sides':'One side')+(H.railtype?', '+(H.railtype==='wall'?'wall-mounted':'floor-to-ceiling'):'')+(n(H.raillf)?', '+fmt(n(H.raillf),0)+' lin ft':''):'']
   ]);
+  /* FIX 1 - stairs/handrail were display-only (an `add` with no `put` and no `chk`), so a selected
+     stair scope priced at nothing and left NO check - the exact invisible hole this pipeline exists
+     to prevent. The catalogue carries a priced per-step carrier; handrail has no carrier -> CHECK. */
+  var stairScope=n(H.stairs)>0&&H.stairfl!=='none';
+  if(stairScope) put('Stairs','stair_step_count','Stair \u2014 New Interior Tread & Riser (per step)',n(H.stairs),'count');
+  if(n(H.stairs)>0&&(H.stairrail==='one'||H.stairrail==='both'))
+    chk('Stairs','Handrail - CUSTOM PRICE NEEDED (no handrail carrier)','handrail replacement selected ('+(H.stairrail==='both'?'both sides':'one side')+') - the library carries no handrail item',n(H.raillf)?'lf':'');
+  if(!stairScope&&(H.stairfl==='carpet'||H.stairfl==='lvp'||H.stairrail==='one'||H.stairrail==='both'))
+    chk('Stairs','Stairs - STEP COUNT NEEDED','stair work is selected but no step count is entered, so the stair price stays out','count');
 
   /* Baseboard: caulk and paint are inside the labor, never added */
   var bbT=T.bb+n(H.bbextra)+hb,bl=bbLen();
@@ -1484,6 +1497,12 @@ function computeTakeoff(){
     ['Existing beams to clean up',q(t('beamclean'),'lin ft')],['Existing beams to restain',q(t('beamstain'),'lin ft')],['New false beams',q(t('beamnew'),'lin ft')],
     ['Full closet build-outs',t('closetbuild')>0?t('closetbuild')+' ('+T.closetrooms.join(', ')+')':'']
   ]);
+  /* FIX 1 - beams were display-only (an `add` with no `put`), so a selected beam priced at nothing
+     and left no check. The catalogue carries a per-LF beam carrier; a beam scope with no length
+     raises a CHECK. */
+  var beamLF=t('beamclean')+t('beamstain')+t('beamnew');
+  if(beamLF>0) put('Beams and closets','framing_lf','Structural Beam / Header Install (per LF)',beamLF,'lf');
+  if(t('beamneed')>0) chk('Beams and closets','Beams - LINEAR FEET NEEDED','a beam scope is selected but its length was not entered, so the beam price stays out','lf');
 
   /* Showers */
   var tileAll=t('wtile')+t('ftile');
@@ -1583,6 +1602,8 @@ function computeTakeoff(){
   };
   if(jb.clean==='yes'&&n(jb.sqft)) add('Final Cleaning',[['Final cleaning',fmt(n(jb.sqft),0)+' sq ft - '+cleanTier(n(jb.sqft))]]);
   if(jb.clean==='yes'&&n(jb.sqft)) put('Final Cleaning','final_cleaning_sf',cleanTier(n(jb.sqft)),1,'count');
+  /* FIX 1 - final cleaning selected with no home square footage produced no line AND no check. */
+  if(jb.clean==='yes'&&!n(jb.sqft)) chk('Final Cleaning','Final cleaning - HOME SQUARE FOOTAGE NEEDED','final cleaning is on but the home square footage is not entered, so the cleaning tier cannot be picked','sf');
 
   /* ALSO IN SCOPE picks the library cannot price: shown as a visible line, never silently $0 */
   var alsoCustom=[];
@@ -1610,6 +1631,9 @@ function computeTakeoff(){
   J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
     add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
     put('Gutters','gutter_lf','5" Seamless Aluminum Gutter (installed)',n(r.f.lf),'lf',true);
+    /* FIX 1 - gutters selected with no linear feet produced no line AND no check. Emit a CHECK
+       naming the missing LF. */
+    if(!(n(r.f.lf)>0)) chk('Gutters','Gutters - LINEAR FEET NEEDED','gutters selected but no linear feet entered, so the gutter price stays out','lf');
   });
   J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){
     var f=r.f,cnt=n(f.pcount)||1;
@@ -1642,6 +1666,11 @@ function computeTakeoff(){
     else if(dk==='Two-car garage driveway') put('Driveway','driveway_count','Driveway - Two-Car Garage (concrete, sub)',1,'count',true);
     else if(dk==='Driveway - per square foot') put('Driveway','driveway_sf','Concrete Driveway - per square foot (sub)',n(f.sf),'sf',true);
     else if(dk==='Concrete sidewalk'){put('Driveway','sidewalk_sf','Concrete Sidewalk - per square foot (sub)',n(f.sf),'sf',true);put('Driveway','sidewalk_count','Concrete Sidewalk - typical run (sub)',n(f.sf)?0:(n(f.lf)?1:0),'count',true);}
+    /* FIX 1 - a driveway add-on that could not price (no scope picked, or no size) produced no line
+       AND no check. Emit a CHECK naming what is missing. */
+    if(!dk) chk('Driveway','Driveway / flatwork - PICK THE CONCRETE SCOPE','driveway add-on selected but no concrete scope picked (one-car, two-car, per square foot, or sidewalk), so nothing prices','');
+    else if(dk==='Driveway - per square foot'&&!n(f.sf)) chk('Driveway','Concrete driveway - SQUARE FOOTAGE NEEDED','priced per square foot but no square footage entered, so the line stays out','sf');
+    else if(dk==='Concrete sidewalk'&&!n(f.sf)&&!n(f.lf)) chk('Driveway','Concrete sidewalk - SIZE NEEDED','no size entered - the typical 4 ft x 30 ft run is NOT priced until the square feet (or the run length) is entered','');
   });
 
   /* Covered patio */
@@ -1681,6 +1710,11 @@ function computeTakeoff(){
     put('Exterior','exterior_trim_lf','Exterior Trim Install Labor (per LF)',extrim,'lf');
     put('Exterior','siding_sf',(f.sidingmat==='Fiber cement'?'Siding - Hardie plank (per sq ft)':(f.sidingmat==='Vinyl'?'Siding - vinyl (per sq ft)':'Siding repair (per sq ft)')),(f.siding==='repair'||f.siding==='replace')?n(f.sidingsf):0,'sf');
     put('Exterior','stone_repair_sf',(n(f.stonesf)<=10?'Stone / brick repair (5-10 sq ft)':'Stone / Brick Repair (per SF)'),(f.stone==='yes')?n(f.stonesf):0,'sf');
+    /* FIX 1 - an exterior scope selected without its measurement produced no line AND no check. */
+    if(f.paint==='yes'&&!n(f.paintsf)) chk('Exterior','Exterior paint - PAINTABLE AREA NEEDED','exterior paint is on but no paintable area is entered, so the paint price stays at 0','sf');
+    if((f.siding==='repair'||f.siding==='replace')&&!n(f.sidingsf)) chk('Exterior','Siding - AREA NEEDED','siding is set but no siding area is entered, so the siding price stays out','sf');
+    if(f.stone==='yes'&&!n(f.stonesf)) chk('Exterior','Stone / brick repair - AREA NEEDED','stone / brick repair is on but no area is entered, so the price stays out','sf');
+    if(f.fascia==='yes'&&!n(f.fascialf)) chk('Exterior','Fascia - LINEAR FEET NEEDED','fascia replacement is on but no linear feet are entered, so the price stays out','lf');
   });
 
   /* Pressure Washing */
@@ -1693,6 +1727,8 @@ function computeTakeoff(){
     if(L.length) add(r.name||'Pressure Washing',L);
     if(PW[f.pwscope]) put('Pressure Washing','pressure_wash_count',PW[f.pwscope],1,'count');
     put('Pressure Washing','pressure_wash_extra_count','Pressure Wash - Additional Surface / Patio (each)',n(f.pwextra),'count');
+    /* FIX 1 - a pressure-washing add-on with no scope produced no line AND no check. */
+    if(!PW[f.pwscope]) chk('Pressure Washing','Pressure Washing - PICK THE SCOPE','pressure-washing add-on selected but no scope picked (one-car, two-car, exterior prep, or exterior chemical wash), so nothing prices','');
   });
   var extPainted=J.rooms.some(function(r){return r.type==='addon-exterior'&&r.f.paint==='yes'});
   if(extPainted&&!pwScopes.exprep) add('Pressure Washing (auto - exterior is being painted)',[['Pressure Wash - House Exterior, Prep for Paint','1']]);
@@ -1710,6 +1746,8 @@ function computeTakeoff(){
     put('AC System','hvac_service_count','HVAC service call',f.work==='repair'?1:0,'count',true);
     put('AC System','ac_return_vent_count','Additional return vent',n(f.addretn),'count',true);
     put('AC System','ac_supply_duct_count','Additional supply duct',n(f.addductn),'count',true);
+    /* FIX 1 - an AC add-on with no scope produced no line AND no check. */
+    if(f.work!=='replace'&&f.work!=='repair') chk('AC System','AC - PICK THE SCOPE (Repair or Replace)','AC add-on selected but no scope picked, so nothing prices','');
   });
 
   /* Landscaping / fence */
@@ -1723,6 +1761,8 @@ function computeTakeoff(){
     put('Landscaping','fence_lf','Remove & Haul Old Fence (per LF)',n(f.fencelf),'lf');
     put('Landscaping','fence_gate_count','Fence Gate Materials',n(f.gates),'count');
     put('Landscaping','fence_gate_count','Fence Gate Installation',n(f.gates),'count');
+    /* FIX 1 - fence selected with no linear feet produced no line AND no check. */
+    if(!(n(f.fencelf)>0)) chk('Landscaping','Fence - LINEAR FEET NEEDED','fence work selected but no linear feet entered, so the fence price stays out','lf');
   });
 
   /* Fireplace (FIX 3.3): the room form captures mantle + clean; the catalogue carries priced
