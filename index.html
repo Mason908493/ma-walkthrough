@@ -997,13 +997,13 @@ function totals(){
         T.ct.push({nm:nm,mat:f.ctmat||'',lvl:f.ctlvl||'',jumbo:jm,sf:cs});
         A('ctdemo',cs?Math.ceil(cs/20):0);
         if(f.ctsink&&f.ctsink!=='none') A('ksink',1);
-        if(!cs) T.notes.push(nm+': countertop pieces not measured');
+        if(!cs){T.ctneed=(T.ctneed||0)+1;T.notes.push(nm+': SQUARE FOOTAGE NEEDS TO BE CALCULATED - countertop not measured, so the countertop price stays at 0')}
         if((f.ctmat==='Quartz'||f.ctmat==='Granite')&&!f.ctlvl) T.notes.push(nm+': pick countertop Level 1 or 2');
       }
       if(f.bs==='new'){
         var bss=bsSF(f),bo=Math.max(2,Math.ceil(bss/10));
         if(bss){A('bssf',bss);A('bsout',n(f.bsout)||bo);if(!n(f.bsout)) A('bsoutEst',bo);A('bsedge',n(f.bsedge));if(f.bstype==='other') A('bsother',1)}
-        else T.notes.push(nm+': backsplash length and height not entered');
+        else{T.bsneed=(T.bsneed||0)+1;T.notes.push(nm+': SQUARE FOOTAGE NEEDS TO BE CALCULATED - backsplash length and height not entered, so the backsplash price stays at 0')}
       }
       if(f.ct!=='replace'&&f.sink==='replace') A('ksinkonly',1);
       if(f.faucetnew==='yes'){A('kfaucet',1);T.notes.push(nm+': new kitchen faucet needs a price'+(f.faucet?' ('+f.faucet+')':''))}
@@ -1132,10 +1132,10 @@ function takeoff(){
   var ctLines=T.ct.map(function(c){
     var stone=c.mat==='Quartz'||c.mat==='Granite',sl=slabs(c.sf,c.mat,c.jumbo);
     if(stone&&c.sf){fab[c.mat]=(fab[c.mat]||0)+c.sf;anyStone=true}
-    return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
+    return [c.nm,[c.mat||'Material not set',c.lvl?'Level '+c.lvl:'',c.jumbo?'jumbo':'',c.sf?fmt(c.sf)+' sq ft':'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED',sl?sl+' slab'+(sl>1?'s':''):''].filter(Boolean).join(', ')];
   });
   add('Countertops',ctLines.concat([
-    ['Quartz fabrication and install',fab.Quartz?fmt(fab.Quartz)+' sq ft':''],
+    ['Quartz fabrication and install',fab.Quartz?fmt(fab.Quartz)+' sq ft':(t('ctneed')?'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED':'')],
     ['Granite fabrication and install',fab.Granite?fmt(fab.Granite)+' sq ft':''],
     ['Demo and haul-off (per 20 sq ft)',q(t('ctdemo'))],
     ['Kitchen sink + large cutout',q(t('ksink'))],
@@ -1145,10 +1145,11 @@ function takeoff(){
 
   /* Backsplash */
   var bsf=t('bssf'),bsTier=bsf<=0?'':(bsf<=20?'Up to 20 sq ft':(bsf<=40?'21 to 40 sq ft':'21 to 40 sq ft + '+ceil((bsf-40)/10)+' extra 10 sq ft'));
+  var bsNeed=t('bsneed')>0;
   add('Backsplash',[
-    ['Tile area',waste(bsf)],
-    ['Demo and sheetrock',bsf>0?'First 20 sq ft'+(bsf>20?' + '+ceil((bsf-20)/10)+' extra 10 sq ft':''):''],
-    ['Labor tier',bsTier],
+    ['Tile area',bsf>0?waste(bsf):(bsNeed?'0 sq ft - SQUARE FOOTAGE NEEDS TO BE CALCULATED':'')],
+    ['Demo and sheetrock',bsf>0?'First 20 sq ft'+(bsf>20?' + '+ceil((bsf-20)/10)+' extra 10 sq ft':''):(bsNeed?'0 - nothing is priced until the backsplash is measured':'')],
+    ['Labor tier',bsf>0?bsTier:(bsNeed?'0 - SQUARE FOOTAGE NEEDS TO BE CALCULATED':'')],
     ['Thinset bags',bsf>0?String(ceil(bsf*1.1/50)):''],['Grout bags',bsf>0?String(ceil(bsf*1.1/60)):''],
     ['Outlet extenders',est(t('bsout'),t('bsoutEst'))],
     ['Edge trim pieces (8 ft)',q(t('bsedge'))],
