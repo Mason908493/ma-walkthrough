@@ -981,12 +981,15 @@ function totals(){
     if(f.qr){var qv=n(f.qrlf)||perim(f);A('qr',qv);if(!n(f.qrlf)) A('qrper',qv)}
     /* paint */
     var pt=f.pt||[];
-    if(pt.length){A('paintfloor',rs);if(!rs) A('paintnosize',1)}
+    var repaint=pt.indexOf('walls')>=0||pt.indexOf('ceiling')>=0||pt.indexOf('trim')>=0;
+    if(repaint){A('paintfloor',rs);if(!rs) A('paintnosize',1)}
     if(pt.indexOf('walls')>=0) A('wallsf',wallArea(f));
     if(pt.indexOf('ceiling')>=0) A('ceilsf',rs);
     if(pt.indexOf('trim')>=0) A('trimlf',trimLF(f));
     var dcount=doorCount(f);
     if(pt.indexOf('doors')>=0) A('doorpaint',dcount);
+    /* doors and NOTHING else = a door-only scope: priced per door by the sub, not in the $2/SF rate */
+    if(pt.indexOf('doors')>=0&&!repaint) A('dooronly',dcount);
     /* drywall */
     A('dwpatch',n(f.dwpatch));A('dwtex',n(f.dwtex));A('dwsheets',dwSheets(f));
     if(f.dwnew==='frame'){var fa=dwAreas(f);
@@ -1183,7 +1186,7 @@ function takeoff(){
   if(hall&&['lvp','carpet','tile'].indexOf(H.hallflr)>=0){T[H.hallflr]=t(H.hallflr)+hs;if(H.hallflr==='lvp') T.lvpstd=t('lvpstd')+hs}
   if(hall&&!H.hallflr) T.notes.push('Hallway allowance: pick the hallway floor type');
   /* paint: an unanswered paint question must BLOCK (raise a check), never silently drop the line */
-  var anyPaint=J.rooms.some(function(r){return (r.f.pt||[]).length});
+  var anyPaint=J.rooms.some(function(r){var pt=r.f.pt||[];return pt.indexOf('walls')>=0||pt.indexOf('ceiling')>=0||pt.indexOf('trim')>=0});
   if(anyPaint&&!H.intscope) T.notes.push('Interior paint: pick how paint is priced (Whole house or Room by room) on the House tab, or the paint line stays out');
   if(anyPaint&&H.intscope==='whole'&&!n(jb.sqft)) T.notes.push('Interior paint: enter the home\'s total square footage on the Job tab, or the paint line stays out');
   if(anyPaint&&H.intscope==='rooms'&&t('paintnosize')>0&&!n(jb.sqft)) T.notes.push('Interior paint: a painted room has no size and there is no home square footage on the Job tab, so the paint line stays out');
@@ -1326,11 +1329,6 @@ function takeoff(){
       else paintSF=0;
     }
   } else paintSF=0;
-  /* Ceiling paint is a SEPARATE charge: the base $2 per sq ft rate covers WALLS AND TRIM, and
-     ceilings cost more. Emit the ceiling line only when ceilings are actually in scope - a room
-     whose paint scope includes the ceiling, or whole-house paint (which paints the whole home,
-     ceilings included). If no ceilings are painted, emit nothing (the line is dropped below). */
-  var ceilPaintSF=(H.intscope==='whole')?n(jb.sqft):((H.intscope==='rooms')?t('ceilsf'):0);
   var wallsTot=t('wallsf')+hwl;
   var byRoom=J.rooms.map(function(r){
     var f=r.f,pt=f.pt||[];if(!pt.length) return null;
@@ -1352,8 +1350,7 @@ function takeoff(){
     ['Caulk (1 tube per 100 sq ft)',paintSF>0?String(ceil(paintSF/100)):''],
     ['Rooms with no size',H.intscope==='rooms'&&t('paintnosize')?fmt(t('paintnosize'),0)+' painted room(s) have no length and width':''],
     ['Wall area',q(wallsTot,'sq ft')+(hwl>0&&wallsTot>0?' (includes hallway allowance)':'')],
-    ['Ceiling area',q(ceilPaintSF,'sq ft')],
-    ['Interior Paint - Ceilings (per SF of ceiling)',ceilPaintSF>0?fmt(ceilPaintSF,0)+' sq ft (ceilings only - walls and trim are in the base rate)':''],
+    ['Ceiling area',q(t('ceilsf'),'sq ft')],
     ['Existing trim to paint',q(t('trimlf'),'lin ft')],
     ['Doors to paint',t('doorpaint')>0?fmt(t('doorpaint'),0)+' (both sides)':''],
     ['Coats',H.intcoats?H.intcoats+(H.intprime==='yes'?', with primer':''):(H.intprime==='yes'?'Primer needed':'')],
@@ -1361,6 +1358,14 @@ function takeoff(){
   ]);
   add('Paint by room',byRoom);
   }
+  /* Door-only painting: a room whose paint scope is doors and NOTHING else (no walls, ceiling or
+     trim) is not being repainted, so its doors are priced PER DOOR by the sub instead of in the
+     $2/SF interior rate. When walls/ceiling/trim ARE painted, doors stay inside that rate - and a
+     whole-house repaint paints every door, so no per-door line is added. */
+  if(H.intscope!=='whole'&&t('dooronly')>0)
+    add('Door painting',[
+      ['Door Painting - per door (sub, labor + materials)',fmt(t('dooronly'),0)+' door(s)']
+    ]);
   add('Beams and closets',[
     ['Existing beams to clean up',q(t('beamclean'),'lin ft')],['Existing beams to restain',q(t('beamstain'),'lin ft')],['New false beams',q(t('beamnew'),'lin ft')],
     ['Full closet build-outs',t('closetbuild')>0?t('closetbuild')+' ('+T.closetrooms.join(', ')+')':'']
