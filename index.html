@@ -1170,7 +1170,7 @@ function takeoff(){
     ['Square feet from room size',t('flrEst')+t('remEst')>0?'Blank boxes used the room size':''],
     ['Hallway floor (in totals above)',hall&&H.hallflr&&H.hallflr!=='none'?fmt(hs,0)+' sq ft '+({lvp:'LVP',carpet:'carpet',tile:'tile'}[H.hallflr])+(n(H.hallsf)?'':' (typical)'):''],
     ['Transitions',q(n(H.trans),'')],
-    ['Quarter round',q(t('qr'),'lin ft')+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':'')]
+    ['Quarter round',q(t('qr'),'lin ft')+(t('qr')>0?' ('+ceil(t('qr')/8)+' stick'+(ceil(t('qr')/8)>1?'s':'')+')':'')+(t('qrper')>0?' ('+fmt(t('qrper'),0)+' lin ft from room perimeters)':'')]
   ]);
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
