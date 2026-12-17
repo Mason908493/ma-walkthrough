@@ -1008,6 +1008,8 @@ function totals(){
     if(f.beam==='no'&&f.beamnew==='yes'){A('beamnew',n(f.beamnewlf));if(!n(f.beamnewlf)) T.beamneed=(T.beamneed||0)+1}
     if(T.beamneed&&!T.beamneedNote){T.beamneedNote=1;T.notes.push(nm+': beam work selected but no beam length entered, so the beam price stays out')}
     if(f.closetbuild){A('closetbuild',1);T.closetrooms.push(nm)}
+    /* FIX 4 (Phil 07) - closet SHELVING replacement (closet=replace) had no carrier and no check. */
+    if(f.closet==='replace'){T.notes.push(nm+': closet shelving replacement has no catalogue carrier');T.closetshelfneed=(T.closetshelfneed||0)+1}
     /* cabinets (kitchen, or bathroom additional cabinets) */
     if((r.type==='kitchen'&&f.cab==='replace')||(r.type==='bath'&&f.bcab==='replace')){
       var ctot=cabTotal(f);
@@ -1020,8 +1022,10 @@ function totals(){
         if(cabBy(f)==='wall'){
           A('cabbywall',1);
           if(!(f.cabwalls||[]).length){T.notes.push(nm+': cabinets set to measure by wall, but no walls are measured');T.cabwallneed=(T.cabwallneed||0)+1}
-          else T.notes.push(nm+': cabinets measured by wall, so price them from the cabinet layout / order');
-        }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
+          /* FIX 5 (Phil 07) - measured by wall WITH the walls entered used to render a display-only
+             T.notes line and price nothing. There is no per-wall cabinet carrier, so it must CHECK. */
+          else{T.notes.push(nm+': cabinets measured by wall, so price them from the cabinet layout / order');T.cabwallprice=(T.cabwallprice||0)+1}
+        }else if(!ctot){T.notes.push(nm+': cabinets marked replace but not counted by type');T.cabcountneed=(T.cabcountneed||0)+1}
       }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
     }
     if(r.type==='bath'&&f.bcab==='paint'){A('bcabpaint',1);T.bcabneed=(T.bcabneed||0)+1}
@@ -1082,6 +1086,10 @@ function totals(){
             if(!f.vantoplvl){T.notes.push(nm+': pick vanity top Level 1 or 2');T.ctlvlneed=(T.ctlvlneed||0)+1}
           }else{T.notes.push(nm+': vanity top not measured (enter the vanity width), so the sink cutout stays out');T.vantopneed=(T.vantopneed||0)+1}
         }
+        /* FIX 3 (Phil 07) - a vanity top material that is not quartz/granite (Cultured marble, Other,
+           or not picked) has NO catalogue carrier, so the top priced at nothing AND raised no check.
+           Emit a CHECK so the scope is never silently free. */
+        else{T.notes.push(nm+': vanity top material is not quartz/granite, so no top price exists');T.vantopmatneed=(T.vantopmatneed||0)+1}
       }
       if(f.toilet==='replace') A(f.toiletlvl==='upg'?'toiletU':(f.toiletlvl==='basic'?'toiletB':'toiletX'),1);
       if(f.toilet==='replace'&&!f.toiletlvl){T.notes.push(nm+': pick toilet Basic or Upgraded');T.toiletlvlneed=(T.toiletlvlneed||0)+1}
@@ -1114,6 +1122,9 @@ function totals(){
     var wr=f.winrows||[];
     A('win',Math.max(n(f.win),wr.length));
     wr.forEach(winAdd);
+    /* FIX 6b (Phil 07) - a window COUNT with no rows (or rows all set to Keep) priced nothing and
+       raised no check. Emit a CHECK naming the missing window detail. */
+    if(n(f.win)>0&&!wr.some(function(x){return x.act==='Replace'})){T.notes.push(nm+': window count entered but no window rows with an action, so no window install prices');T.winrowneed=(T.winrowneed||0)+1}
     if(f.wintrim==='yes'){var wt=n(f.wintrimst)||winTrimEst(f);A('wintrim',wt);if(!n(f.wintrimst)) A('wintrimEst',wt)}
     /* doors */
     A('dr',dcount);
@@ -1265,9 +1276,12 @@ function computeTakeoff(){
     put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('pulls'),'count');
     put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('knobs'),'count');
     put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('knobs'),'count');
-    put('Cabinets','cabinet_door_count','Cabinet Refinishing / Painting (per door)',t('cdoors'),'count');
-    put('Cabinets','cabinet_drawer_count','Cabinet Refinishing / Painting (per drawer front)',t('cdraw'),'count');
   }
+  /* FIX 1 (Phil 07) - kitchen cabinet PAINT (doors/drawers) is NOT gated on new cabinets. These two
+     puts used to sit inside if(anyCab), which is gated on cab==='replace', so a kitchen set to
+     `Cabinets: Paint` with doors/drawers counted produced NO line and NO check (~$135.71/door). */
+  put('Cabinets','cabinet_door_count','Cabinet Refinishing / Painting (per door)',t('cdoors'),'count');
+  put('Cabinets','cabinet_drawer_count','Cabinet Refinishing / Painting (per drawer front)',t('cdraw'),'count');
   /* Under-cabinet lighting is NOT gated on new cabinets: a kitchen with ucl=yes but cabinets left
      in place still gets the fixture + wire-drop lines (FIX 3.5). */
   put('Cabinets','under_cabinet_light_count','Under-Cabinet Light Fixture',t('uclfix'),'count');
@@ -1316,6 +1330,10 @@ function computeTakeoff(){
   if(anyStone) put('Countertops','countertop_sf','Slab Delivery Fee',1,'count');
   put('Countertops','kitchen_sink_count','Kitchen Sink Cutout (large)',t('ksink'),'count');
   put('Countertops','bathroom_sink_cutout_count','Bathroom Sink Cutout',t('bsinkcut'),'count');
+  /* FIX 2 (Phil 07) - a measured countertop whose material is not quartz/granite (Other) has no
+     slab, fabrication, demo or delivery carrier, so it used to price NOTHING and raise NO check. */
+  if(T.ct.some(function(c){return c.sf>0&&c.mat!=='Quartz'&&c.mat!=='Granite'}))
+    chk('Countertops','Countertop - CUSTOM PRICE NEEDED (material not quartz/granite)','a countertop is measured but its material is not quartz or granite, so no slab / fabrication / demo price exists for it - get a custom price','sf');
 
   /* Backsplash */
   var bsf=t('bssf'),bsTier=bsf<=0?'':(bsf<=20?'Up to 20 sq ft':(bsf<=40?'21 to 40 sq ft':'21 to 40 sq ft + '+ceil((bsf-40)/10)+' extra 10 sq ft'));
@@ -1797,6 +1815,10 @@ function computeTakeoff(){
     ]);
     if(f.fpclean&&f.fpclean.length) put('Fireplace','fireplace_clean_count','Fireplace clean & service',1,'count',true);
     if(f.fpmantle==='new') put('Fireplace','fireplace_mantle_count',mantleDims?'Fireplace mantle - custom':'Fireplace mantle - stock',1,'count',true);
+    /* FIX 6a (Phil 07) - a fireplace in scope with only its material recorded (no cleaning, no new
+       mantle) priced nothing and raised no check. */
+    if(!(f.fpclean&&f.fpclean.length)&&f.fpmantle!=='new')
+      chk('Fireplace',nm+' - FIREPLACE - CUSTOM PRICE NEEDED','a fireplace is in scope but only its material is recorded (no cleaning or mantle), so nothing prices - get a price','');
   });
 
   /* Extras that price against a named carrier */
@@ -1838,6 +1860,12 @@ function computeTakeoff(){
   if(t('frneed')>0) chk('Drywall','Framing - WALL AREAS NEEDED','framing is marked but no wall areas are measured, so the framing line stays out','count');
   if(t('dwsheetneed')>0) chk('Drywall','New sheetrock - AREAS OR SHEET COUNT NEEDED','new sheetrock is marked but no areas or sheet count is entered, so the sheetrock stays out','count');
   if(t('bbhneed')>0) chk('Baseboard','Baseboard - CUSTOM HEIGHT PRICE NEEDED','baseboard height is not the standard 4 in MDF, so a custom price is needed for the trim material','lf');
+  /* FIXES 3/4/5/6b (Phil 07) - the remaining silent within-room / count scopes. */
+  if(t('cabwallprice')>0) chk('Cabinets','Cabinets - PRICE FROM LAYOUT NEEDED (measured by wall)','cabinets are measured by wall (linear run entered) but there is no per-wall cabinet carrier, so no cabinet line is priced - price from the cabinet layout / order','lf');
+  if(t('cabcountneed')>0) chk('Cabinets','Cabinets - CABINET COUNTS NEEDED','cabinets are marked replace but not counted by type, so no cabinet line is priced - enter the counts or measure by wall','count');
+  if(t('closetshelfneed')>0) chk('Beams and closets','Closet shelving - CUSTOM PRICE NEEDED (no catalogue item)','closet shelving replacement is selected but the library carries no shelving carrier - get a price','lf');
+  if(t('vantopmatneed')>0) chk('Bathroom vanities and fixtures','Vanity top - CUSTOM PRICE NEEDED (material not quartz/granite)','a vanity top is selected but its material is not quartz or granite, so no top price exists - get a custom price','');
+  if(t('winrowneed')>0) chk('Windows','Windows - WINDOW DETAILS NEEDED','a window count is entered but no window rows have an action, so no window installation prices - add the window rows','count');
 
   return {groups:g,lines:ML,checks:CK};
 }
