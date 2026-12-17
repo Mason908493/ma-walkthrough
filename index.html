@@ -1357,9 +1357,14 @@ function computeTakeoff(){
     chk('Countertops','Countertop - CUSTOM PRICE NEEDED (material not quartz/granite)','a countertop is measured but its material is not quartz or granite, so no slab / fabrication / demo price exists for it - get a custom price','sf');
   /* FIX 2 (Phil 10) - the kitchen EDGE select emitted neither a line nor a check for EVERY value,
      so a waterfall / mitered edge was free. The live carriers are priced per LF
-     (Countertop Edge Profile — Standard / — Premium / Mitered, key countertop_edge_lf). Standard
-     edges (Eased/Beveled/Bullnose/Ogee) price the Standard carrier; Waterfall prices the Premium
-     one; `Other` raises a CHECK. LF = the measured front-edge run = the sum of the piece lengths. */
+     (Countertop Edge Profile — Premium / Mitered, key countertop_edge_lf). Waterfall prices the
+     Premium carrier; `Other` raises a CHECK; LF = the measured front-edge run = the sum of the
+     piece lengths.
+     FIX 1 (Phil 11) - Mason: "Standard edging doesn't cost anything. Just the $22 a square foot
+     cost." A standard edge (Eased / Beveled / Bullnose / Ogee) is INCLUDED in the slab
+     fabrication rate (Quartz Fabrication & Install, $22/SF cost -> $31.43/SF price) - it is NOT a
+     separate charge, so it now produces NO line and NO check (an ABSORBED scope). Only a
+     waterfall / mitered edge is genuinely extra work and prices the Premium carrier. */
   J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.ct==='replace'}).forEach(function(r){
     var ef=r.f;if(!(rowsSF(ef.ctrows)>0)) return;      /* unmeasured top -> the ct SF check covers it */
     var edge=ef.ctedge||'Eased';
@@ -1367,7 +1372,8 @@ function computeTakeoff(){
     if(!(edgeLf>0)) return;
     if(edge==='Waterfall') put('Countertops','countertop_edge_lf','Countertop Edge Profile — Premium / Mitered (per LF)',edgeLf,'lf');
     else if(edge==='Other') chk('Countertops','Countertop edge - PICK THE PROFILE','the countertop edge is set to Other - pick Eased / Beveled / Bullnose / Ogee / Waterfall so the edge profile prices','lf');
-    else put('Countertops','countertop_edge_lf','Countertop Edge Profile — Standard (per LF)',edgeLf,'lf');
+    /* else: a standard edge (Eased / Beveled / Bullnose / Ogee) - ABSORBED into Quartz
+       Fabrication & Install; NO separate line, NO charge (Mason, 2026-12-17). */
   });
 
   /* Backsplash */
