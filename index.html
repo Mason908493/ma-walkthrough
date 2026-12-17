@@ -971,7 +971,11 @@ function totals(){
     /* flooring: blank square feet use the room size */
     if(['lvp','carpet','tile'].indexOf(f.flr)>=0){
       var fs=n(f.flrsf)||rs;A(f.flr,fs);if(!n(f.flrsf)) A('flrEst',fs);
-      if(f.flr==='lvp') A(f.lvpgrade==='prem'?'lvpprem':'lvpstd',fs);
+      if(f.flr==='lvp'&&fs){
+        if(f.lvpgrade==='prem') A('lvpprem',fs);
+        else if(f.lvpgrade==='std') A('lvpstd',fs);
+        else {T.notes.push(nm+': pick the LVP plank grade (standard or premium), or the material line stays out');T.lvpgradeneed=(T.lvpgradeneed||0)+1}
+      }
       if(f.flr==='lvp'||f.flr==='tile') A('lvl'+f.flr,n(f.lvlbags));
       if(!fs){T.notes.push(nm+': new flooring has no square feet (enter room size or sq ft)');T.flrneed=(T.flrneed||0)+1}
     }
@@ -1031,8 +1035,16 @@ function totals(){
       }else if(!ctot) T.notes.push(nm+': cabinets marked replace but not counted by type');
     }
     if(r.type==='bath'&&f.bcab==='paint'){A('bcabpaint',1);T.bcabneed=(T.bcabneed||0)+1}
+    /* FIX 2 (Phil 09) - `bcabhinge` (add soft-close hinges) had NO takeoff reference: bcab=paint
+       and bcab=paint+bcabhinge=yes produced identical output. The library carries no cabinet-hinge
+       item, so raise a CHECK rather than leave it silent. */
+    if(r.type==='bath'&&f.bcab==='paint'&&f.bcabhinge==='yes'){T.notes.push(nm+': soft-close hinges selected but the library carries no cabinet-hinge item');T.bcabhingeneed=(T.bcabhingeneed||0)+1}
     if(r.type==='kitchen'){
       if(f.cab==='paint'){A('cdoors',n(f.cabdoors));A('cdraw',n(f.cabdrawers))}
+      /* FIX 2 (Phil 09) - `cabboxes` (paint the boxes too?) had NO takeoff reference: cab=paint and
+         cab=paint+cabboxes=yes produced identical output, so the boxes were painted FOR FREE. The
+         library carries only per-door / per-drawer refinishing carriers, so raise a CHECK. */
+      if(f.cab==='paint'&&f.cabboxes==='yes'){T.notes.push(nm+': cabinet boxes are to be painted but the library carries no box-painting carrier');T.cabboxesneed=(T.cabboxesneed||0)+1}
       if(f.hw==='new'&&f.hwref) A('hwref',1);
       else if(f.hw==='new'){A('pulls',n(f.hwpulls));A('knobs',n(f.hwknobs))}
       if(f.ct==='replace'){
@@ -1413,6 +1425,9 @@ function computeTakeoff(){
   /* FIX A - only a `Remove other flooring` selection with NO square footage raises a CHECK (the
      priced line above covers the measured case). */
   if(t('remotherneed')>0) chk('Flooring','Remove other flooring - SQUARE FOOTAGE NEEDED','removing other / glued-down flooring was selected but no square footage is entered, so the price stays out','sf');
+  /* FIX 2 (Phil 09) - an unpicked LVP plank grade used to silently book Standard plank (the same
+     `||` pattern as the countertop level). It is two priced products, so it must CHECK when unpicked. */
+  if(t('lvpgradeneed')>0) chk('Flooring','LVP plank grade - PICK THE GRADE (standard or premium)','LVP flooring is measured but its plank grade was not picked, so the material line is NOT priced at a guessed grade - pick standard or premium','sf');
 
   add('Stairs',[
     ['Stair steps',n(H.stairs)>0?fmt(n(H.stairs),0)+(H.stairfl?' ('+stairMap[H.stairfl]+')':''):''],
@@ -1859,6 +1874,10 @@ function computeTakeoff(){
   if(t('ctlvlneed')>0) chk('Countertops','Countertop / vanity top - SLAB LEVEL NEEDED','a quartz/granite top is measured but its level (1 or 2) was not picked, so the slab tier is NOT priced at a guessed level','count');
   if(t('cabwallneed')>0) chk('Cabinets','Cabinets - WALLS NEEDED (measured by wall)','cabinets are set to be measured by wall but no walls are entered, so no cabinet line is priced - measure the walls or switch to a cabinet count','count');
   if(t('bcabneed')>0) chk('Bathroom vanities and fixtures','Bathroom cabinets to paint - CUSTOM PRICE NEEDED','bathroom cabinets are marked to paint but the library carries no per-bathroom carrier (the refinish item is per door) - get a price','count');
+  /* FIX 2 (Phil 09) - shed the two parked questions. Soft-close hinges and painting the cabinet
+     boxes both had NO takeoff reference, so they were invisible and free; neither has a carrier. */
+  if(t('bcabhingeneed')>0) chk('Bathroom vanities and fixtures','Bathroom soft-close hinges - CUSTOM PRICE NEEDED','soft-close hinges are specified for the bathroom cabinets but the library carries no cabinet-hinge item - get a price','count');
+  if(t('cabboxesneed')>0) chk('Cabinets','Cabinet boxes - CUSTOM PRICE NEEDED (paint the boxes)','cabinet boxes are marked to be painted but the library carries only per-door / per-drawer refinishing carriers - get a price for the boxes','count');
   if(t('shneed')>0) chk('Showers and tubs','Shower wall tile - MEASUREMENT NEEDED','shower tile is selected but neither the tile area nor the shower width/height is entered, so the wall tile stays out','sf');
   if(t('shflrneed')>0) chk('Showers and tubs','Shower floor - PICK THE FLOOR (drain + base or rectangle pan)','a walk-in shower is selected but the floor type is not picked, so the drain/base line is NOT priced at a guessed type','count');
   if(t('vantopneed')>0) chk('Bathroom vanities and fixtures','Vanity top - MEASUREMENT NEEDED','a quartz/granite vanity top is selected but its length is not entered, so the top and sink cutout stay out','sf');
