@@ -973,17 +973,19 @@ function totals(){
       var fs=n(f.flrsf)||rs;A(f.flr,fs);if(!n(f.flrsf)) A('flrEst',fs);
       if(f.flr==='lvp') A(f.lvpgrade==='prem'?'lvpprem':'lvpstd',fs);
       if(f.flr==='lvp'||f.flr==='tile') A('lvl'+f.flr,n(f.lvlbags));
-      if(!fs) T.notes.push(nm+': new flooring has no square feet (enter room size or sq ft)');
+      if(!fs){T.notes.push(nm+': new flooring has no square feet (enter room size or sq ft)');T.flrneed=(T.flrneed||0)+1}
     }
     if(['tile','carpet','lvp','other','glued'].indexOf(f.rem)>=0){
       var rk=f.rem==='glued'?'other':f.rem,rv=n(f.remsf)||rs;A('rem'+rk,rv);if(!n(f.remsf)) A('remEst',rv);
       if((f.rem==='other'||f.rem==='glued')&&!rv) T.remotherneed=(T.remotherneed||0)+1;
+      if((f.rem==='tile'||f.rem==='carpet'||f.rem==='lvp')&&!rv){T.notes.push(nm+': existing flooring selected for removal but no square feet (enter room size or sq ft)');T.remneed=(T.remneed||0)+1}
     }
     if(f.bb==='new'){
       var bv=n(f.bblf)||perim(f);T.bb+=bv;if(!n(f.bblf)) A('bbper',bv);
+      if(!bv){T.notes.push(nm+': new baseboard has no linear feet (enter room size or lin ft)');T.bbneed=(T.bbneed||0)+1}
       if(/^Other/.test(f.bbh||'')){T.notes.push(nm+': baseboard height is not the standard 4 in MDF, needs a custom price');T.bbhneed=(T.bbhneed||0)+1}
     }
-    if(f.qr){var qv=n(f.qrlf)||perim(f);A('qr',qv);if(!n(f.qrlf)) A('qrper',qv)}
+    if(f.qr){var qv=n(f.qrlf)||perim(f);A('qr',qv);if(!n(f.qrlf)) A('qrper',qv);if(!qv){T.notes.push(nm+': quarter round has no linear feet (enter room size or lin ft)');T.qrneed=(T.qrneed||0)+1}}
     /* paint */
     var pt=f.pt||[];
     var repaint=pt.indexOf('walls')>=0||pt.indexOf('ceiling')>=0||pt.indexOf('trim')>=0;
@@ -1001,7 +1003,7 @@ function totals(){
       if(fa.n){A('frlf',fa.lf);A('frstuds',fa.studs);A('frplates',fa.plates);A('frareas',fa.n)}
       else{T.notes.push(nm+': framing marked, but no areas measured');T.frneed=(T.frneed||0)+1}}
     if(f.dwnew==='sheet'&&!dwAreas(f).n&&!n(f.dwsheets)){T.notes.push(nm+': new sheetrock marked, but no areas or sheet count entered');T.dwsheetneed=(T.dwsheetneed||0)+1}A('dwretex',n(f.dwretex));
-    if(f.popcorn==='yes') A('popsf',rs);
+    if(f.popcorn==='yes'){A('popsf',rs);if(!rs){T.notes.push(nm+': popcorn ceiling selected but the room has no size entered');T.popsfneed=(T.popsfneed||0)+1}}
     if(['light','med','heavy'].indexOf(f.dw)>=0&&!n(f.dwpatch)&&!n(f.dwtex)&&!n(f.dwsheets)&&!n(f.dwretex)) T.notes.push(nm+': old drywall entry ('+({light:'light',med:'medium',heavy:'heavy'}[f.dw])+(n(f.dwsf)?', '+fmt(n(f.dwsf),0)+' sq ft':'')+') needs re-entering as counts');
     if(f.beam==='yes'&&f.beamwork==='clean'){A('beamclean',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
     if(f.beam==='yes'&&f.beamwork==='restain'){A('beamstain',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
@@ -1069,8 +1071,9 @@ function totals(){
         A('curb',1);
         if(f.shwpan==='pan') A('pan',1);
         else{
-          A('ftile',n(f.ftile)||n(f.shwW)*n(f.shwD)/144);
-          if(f.shwpan==='drain') A('drainbase',1);
+          var ftv=n(f.ftile)||n(f.shwW)*n(f.shwD)/144;
+          A('ftile',ftv);
+          if(f.shwpan==='drain'){A('drainbase',1);if(!ftv){T.notes.push(nm+': shower floor tile not measured (enter the shower width/depth or the tile area)');T.ftileneed=(T.ftileneed||0)+1}}
           else{T.notes.push(nm+': pick the shower floor (drain + base or rectangle pan)');T.shflrneed=(T.shflrneed||0)+1}
         }
         if(f.bench==='yes') A('bench',1);
@@ -1100,6 +1103,9 @@ function totals(){
     }
     if(r.type==='general'){
       A('smoke',n(f.smoke));A('smokeco',n(f.smokeco));A('acgrates',n(f.acgrates));
+      /* FIX (Phil 08) - a security system selected priced nothing and raised no check: the library
+         carries no security item, so it must CHECK. */
+      if(f.security==='yes'){T.notes.push(nm+': security system selected - the library carries no security item');T.securityneed=(T.securityneed||0)+1}
       (f.gendr||[]).forEach(function(x){
         if(x.kind==='Window'){A('win',1);winAdd(x)}
         else if(x.kind==='Overhead garage door'){if(x.act==='Replace') A('ohgarage',1)}
@@ -1125,7 +1131,7 @@ function totals(){
     /* FIX 6b (Phil 07) - a window COUNT with no rows (or rows all set to Keep) priced nothing and
        raised no check. Emit a CHECK naming the missing window detail. */
     if(n(f.win)>0&&!wr.some(function(x){return x.act==='Replace'})){T.notes.push(nm+': window count entered but no window rows with an action, so no window install prices');T.winrowneed=(T.winrowneed||0)+1}
-    if(f.wintrim==='yes'){var wt=n(f.wintrimst)||winTrimEst(f);A('wintrim',wt);if(!n(f.wintrimst)) A('wintrimEst',wt)}
+    if(f.wintrim==='yes'){var wt=n(f.wintrimst)||winTrimEst(f);A('wintrim',wt);if(!n(f.wintrimst)) A('wintrimEst',wt);if(!wt){T.notes.push(nm+': window trim selected but no window rows with an action, so the trim price stays out');T.wintrimneed=(T.wintrimneed||0)+1}}
     /* doors */
     A('dr',dcount);
     (f.drrows||[]).forEach(function(x){doorAdd(x,x.type)});
@@ -1133,7 +1139,7 @@ function totals(){
     var stp=(f.drstops===undefined||f.drstops==='')?ds.swing:n(f.drstops);
     if(stp){var sk=f.drstoptype||'Baseboard';T.stops[sk]=(T.stops[sk]||0)+stp}
     A('hinges',(f.drhinges===undefined||f.drhinges==='')?ds.slab:n(f.drhinges));
-    if(f.drcase==='yes'){var ce=n(f.drcasest)||caseEst(f);A('casing',ce);if(!n(f.drcasest)) A('casingEst',ce)}
+    if(f.drcase==='yes'){var ce=n(f.drcasest)||caseEst(f);A('casing',ce);if(!n(f.drcasest)) A('casingEst',ce);if(!ce){T.notes.push(nm+': door casing selected but no door rows with an action, so the casing price stays out');T.casingneed=(T.casingneed||0)+1}}
     /* add-on rooms: exterior, AC, landscaping, driveway */
     if(r.type==='addon-exterior'){
       A('exrooms',1);
@@ -1608,7 +1614,7 @@ function computeTakeoff(){
   var cans=t('cans4')+t('cans6')+t('cansU');
   put('Lights and electrical','can_light_count','Commercial Electric 4" Canless LED Recessed Light',t('cans4'),'count');
   put('Lights and electrical','can_light_count','Commercial Electric 6" Canless LED Recessed Light',t('cans6'),'count');
-  put('Lights and electrical','can_light_count','Install New Can Light (cut-in)',cans,'count');
+  put('Lights and electrical','can_light_count','Install New Can Light (cut-in)',cans+n(H.cansextra),'count');
   put('Lights and electrical','outlet_count','Replace Outlet or Switch',t('outl'),'count');
   put('Lights and electrical','outlet_count','Decora Outlet, 15A Tamper-Resistant, White (10-pack)',t('outl')>0?ceil(t('outl')/10):0,'count');
   put('Lights and electrical','switch_count','Leviton Decora Single-Pole Rocker Switch 15A, White (10-pack)',t('sw')>0?ceil(t('sw')/10):0,'count');
@@ -1866,6 +1872,19 @@ function computeTakeoff(){
   if(t('closetshelfneed')>0) chk('Beams and closets','Closet shelving - CUSTOM PRICE NEEDED (no catalogue item)','closet shelving replacement is selected but the library carries no shelving carrier - get a price','lf');
   if(t('vantopmatneed')>0) chk('Bathroom vanities and fixtures','Vanity top - CUSTOM PRICE NEEDED (material not quartz/granite)','a vanity top is selected but its material is not quartz or granite, so no top price exists - get a custom price','');
   if(t('winrowneed')>0) chk('Windows','Windows - WINDOW DETAILS NEEDED','a window count is entered but no window rows have an action, so no window installation prices - add the window rows','count');
+
+  /* FIX (Phil 08) - the remaining SILENT scopes Bob proved: each is selected but its measurement or
+     row detail is missing, so it produced NO line AND NO check. Every one now raises a visible CHECK
+     (the third outcome - neither - is the bug this whole pipeline exists to prevent). */
+  if(t('popsfneed')>0) chk('Drywall','Popcorn ceiling - ROOM SIZE NEEDED','a popcorn ceiling is selected but the room has no length/width entered, so the scrape-and-retexture price stays out','sf');
+  if(t('flrneed')>0) chk('Flooring','Flooring - SQUARE FOOTAGE NEEDED','new flooring is selected but neither square feet nor a room size is entered, so the flooring price stays out','sf');
+  if(t('remneed')>0) chk('Flooring','Floor removal - SQUARE FOOTAGE NEEDED','existing tile / carpet / LVP is selected for removal but neither square feet nor a room size is entered, so the demo price stays out','sf');
+  if(t('bbneed')>0) chk('Baseboard','Baseboard - LINEAR FEET NEEDED','new baseboard is selected but neither linear feet nor a room size is entered, so the baseboard price stays out','lf');
+  if(t('qrneed')>0) chk('Flooring','Quarter round - LINEAR FEET NEEDED','quarter round is selected but neither linear feet nor a room size is entered, so the quarter round price stays out','lf');
+  if(t('wintrimneed')>0) chk('Windows','Window trim - WINDOW ROWS NEEDED','window trim is selected but no window rows with an action are entered, so the trim price stays out','count');
+  if(t('casingneed')>0) chk('Doors','Door casing - DOOR ROWS NEEDED','door casing is selected but no door rows with an action are entered, so the casing price stays out','count');
+  if(t('ftileneed')>0) chk('Showers and tubs','Shower floor tile - MEASUREMENT NEEDED','a walk-in shower floor is set to a tiled floor but neither the tile area nor the shower width/depth is entered, so the floor tile stays out','sf');
+  if(t('securityneed')>0) chk('Safety and HVAC','Security system - CUSTOM PRICE NEEDED (no security carrier)','a security system is selected but the library carries no security item, so nothing prices - get a price','count');
 
   return {groups:g,lines:ML,checks:CK};
 }
