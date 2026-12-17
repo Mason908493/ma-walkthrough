@@ -613,6 +613,7 @@ function generalSecs(){return [
     W(2,F.num('smoke','Smoke detectors',{unit:'count'})),
     W(2,F.num('smokeco','Smoke + CO combo detectors',{unit:'count'})),
     F.seg('security','Security system',YN),
+    SUB(F.num('securitydrops','Device drops',{unit:'count',when:'security=yes',hint:'One drop per device (panel, keypad, camera, siren). Drives the rough-in line; the equipment allowance is priced either way.'})),
     SUB(F.txt('securitynote','Type / notes',{when:'security=yes'}))
   ]},
   {title:'Doors and windows',fields:[
@@ -652,6 +653,7 @@ function roomSecs(type){
     F.seg('have','Is there currently gutters?',YN),
     F.num('lf','Linear feet',{unit:'lin ft'}),
     F.num('downspouts','Downspouts',{unit:'count'}),
+    SUB(F.num('downspoutlf','Downspout run length',{unit:'lin ft',when:'downspouts',hint:'Total run length of the downspouts (a typical run is about 10 LF each). Priced per LF.'})),
     F.txt('color','Gutter color'),
     F.area('notes','Notes')
   ]}];
@@ -1115,9 +1117,10 @@ function totals(){
     }
     if(r.type==='general'){
       A('smoke',n(f.smoke));A('smokeco',n(f.smokeco));A('acgrates',n(f.acgrates));
-      /* FIX (Phil 08) - a security system selected priced nothing and raised no check: the library
-         carries no security item, so it must CHECK. */
-      if(f.security==='yes'){T.notes.push(nm+': security system selected - the library carries no security item');T.securityneed=(T.securityneed||0)+1}
+      /* FIX 3 (Phil 10) - the old "no security carrier" note was FALSE: the catalogue carries priced
+         Security items. Price the equipment allowance; price the rough-in per device drop; only a
+         MISSING drop count is a genuine gap -> CHECK (emitted in computeTakeoff). */
+      if(f.security==='yes'){A('sec',1);A('secdrops',n(f.securitydrops));if(!(n(f.securitydrops)>0)){T.notes.push(nm+': security system selected but no device-drop count is entered, so the rough-in line stays out');T.secdropneed=(T.secdropneed||0)+1}}
       (f.gendr||[]).forEach(function(x){
         if(x.kind==='Window'){A('win',1);winAdd(x)}
         else if(x.kind==='Overhead garage door'){if(x.act==='Replace') A('ohgarage',1)}
@@ -1352,6 +1355,20 @@ function computeTakeoff(){
      slab, fabrication, demo or delivery carrier, so it used to price NOTHING and raise NO check. */
   if(T.ct.some(function(c){return c.sf>0&&c.mat!=='Quartz'&&c.mat!=='Granite'}))
     chk('Countertops','Countertop - CUSTOM PRICE NEEDED (material not quartz/granite)','a countertop is measured but its material is not quartz or granite, so no slab / fabrication / demo price exists for it - get a custom price','sf');
+  /* FIX 2 (Phil 10) - the kitchen EDGE select emitted neither a line nor a check for EVERY value,
+     so a waterfall / mitered edge was free. The live carriers are priced per LF
+     (Countertop Edge Profile — Standard / — Premium / Mitered, key countertop_edge_lf). Standard
+     edges (Eased/Beveled/Bullnose/Ogee) price the Standard carrier; Waterfall prices the Premium
+     one; `Other` raises a CHECK. LF = the measured front-edge run = the sum of the piece lengths. */
+  J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.ct==='replace'}).forEach(function(r){
+    var ef=r.f;if(!(rowsSF(ef.ctrows)>0)) return;      /* unmeasured top -> the ct SF check covers it */
+    var edge=ef.ctedge||'Eased';
+    var edgeLf=(ef.ctrows||[]).reduce(function(a,x){return a+(n(x.l)||0)},0)/12;
+    if(!(edgeLf>0)) return;
+    if(edge==='Waterfall') put('Countertops','countertop_edge_lf','Countertop Edge Profile — Premium / Mitered (per LF)',edgeLf,'lf');
+    else if(edge==='Other') chk('Countertops','Countertop edge - PICK THE PROFILE','the countertop edge is set to Other - pick Eased / Beveled / Bullnose / Ogee / Waterfall so the edge profile prices','lf');
+    else put('Countertops','countertop_edge_lf','Countertop Edge Profile — Standard (per LF)',edgeLf,'lf');
+  });
 
   /* Backsplash */
   var bsf=t('bssf'),bsTier=bsf<=0?'':(bsf<=20?'Up to 20 sq ft':(bsf<=40?'21 to 40 sq ft':'21 to 40 sq ft + '+ceil((bsf-40)/10)+' extra 10 sq ft'));
@@ -1688,12 +1705,26 @@ function computeTakeoff(){
     }
   });
   J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
-    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',q(n(r.f.downspouts))]]);
+    var gs=n(r.f.downspouts),dslf=n(r.f.downspoutlf);
+    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',gs?(fmt(gs,0)+(dslf?', run '+fmt(dslf,0)+' lin ft':', run length NEEDED')):'']]);
     put('Gutters','gutter_lf','5" Seamless Aluminum Gutter (installed)',n(r.f.lf),'lf',true);
     /* FIX 1 - gutters selected with no linear feet produced no line AND no check. Emit a CHECK
        naming the missing LF. */
     if(!(n(r.f.lf)>0)) chk('Gutters','Gutters - LINEAR FEET NEEDED','gutters selected but no linear feet entered, so the gutter price stays out','lf');
+    /* FIX 1 (Phil 10) - the downspout COUNT produced NO line and NO check, so downspouts were FREE.
+       The live carrier is priced per LF (3x4 Downspout (per LF, installed), key downspout_lf). The form
+       collects a count and a run length; price the RUN LENGTH. A count with no run length raises a
+       CHECK - never a guessed 10 LF (Mason's no-invented-quantity rule). */
+    put('Gutters','downspout_lf','3x4 Downspout (per LF, installed)',dslf,'lf');
+    if(gs>0&&!(dslf>0)) chk('Gutters','Downspouts - LINEAR FEET NEEDED','downspouts are counted but no run length is entered, so the downspout price stays out - a typical run is about 10 LF each; enter the run length','lf');
   });
+  /* FIX 3 (Phil 10) - SECURITY now PRICES (the old check claimed no carrier existed, which was
+     FALSE). Equipment & Setup is a Lump Sum allowance (priced whenever a system is selected);
+     the Rough-In prices per device drop. Only a MISSING drop count raises a check (below). */
+  if(t('sec')>0){
+    put('Security','security_system_count','Security System — Equipment & Setup (allowance)',1,'count');
+    put('Security','security_drop_count','Security System Rough-In (per device drop)',t('secdrops'),'count');
+  }
   J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){
     var f=r.f,cnt=n(f.pcount)||1;
     var WK={like:'Like-for-like 200A panel replacement',upgrade:'100A to 200A service upgrade',meter:'Outdoor disconnect / meter-main combo'};
@@ -1903,7 +1934,7 @@ function computeTakeoff(){
   if(t('wintrimneed')>0) chk('Windows','Window trim - WINDOW ROWS NEEDED','window trim is selected but no window rows with an action are entered, so the trim price stays out','count');
   if(t('casingneed')>0) chk('Doors','Door casing - DOOR ROWS NEEDED','door casing is selected but no door rows with an action are entered, so the casing price stays out','count');
   if(t('ftileneed')>0) chk('Showers and tubs','Shower floor tile - MEASUREMENT NEEDED','a walk-in shower floor is set to a tiled floor but neither the tile area nor the shower width/depth is entered, so the floor tile stays out','sf');
-  if(t('securityneed')>0) chk('Safety and HVAC','Security system - CUSTOM PRICE NEEDED (no security carrier)','a security system is selected but the library carries no security item, so nothing prices - get a price','count');
+  if(t('secdropneed')>0) chk('Security','Security system - DEVICE DROP COUNT NEEDED','a security system is selected but no device-drop count is entered, so the rough-in line stays out (the equipment allowance is priced)','count');
 
   return {groups:g,lines:ML,checks:CK};
 }
