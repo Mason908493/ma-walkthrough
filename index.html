@@ -1017,9 +1017,16 @@ function totals(){
     if(f.beam==='yes'&&f.beamwork==='restain'){A('beamstain',n(f.beamlf));if(!n(f.beamlf)) T.beamneed=(T.beamneed||0)+1}
     if(f.beam==='no'&&f.beamnew==='yes'){A('beamnew',n(f.beamnewlf));if(!n(f.beamnewlf)) T.beamneed=(T.beamneed||0)+1}
     if(T.beamneed&&!T.beamneedNote){T.beamneedNote=1;T.notes.push(nm+': beam work selected but no beam length entered, so the beam price stays out')}
-    if(f.closetbuild){A('closetbuild',1);T.closetrooms.push(nm)}
-    /* FIX 4 (Phil 07) - closet SHELVING replacement (closet=replace) had no carrier and no check. */
-    if(f.closet==='replace'){T.notes.push(nm+': closet shelving replacement has no catalogue carrier');T.closetshelfneed=(T.closetshelfneed||0)+1}
+    /* FIX (Phil, coverage round 2) - B-09: clean/restain and false beams have NO catalogue carrier (the only
+       beam item is a structural header install), so they need a custom price - surface it on the PDF too. */
+    if(f.beam==='yes'&&(f.beamwork==='clean'||f.beamwork==='restain')) T.notes.push(nm+': beam '+(f.beamwork==='clean'?'clean-up':'restain')+' is refinishing work and the library carries no refinish carrier, so it needs a custom price')
+    if(f.beam==='no'&&f.beamnew==='yes') T.notes.push(nm+': false / decorative beam and the library carries no false-beam carrier, so it needs a custom price')
+    /* FIX (Phil, coverage round 2) - B-07: the old note/check claimed "no catalogue carrier" while the live
+       catalogue carries priced closet items. closet=replace now prices Closet shelf & rod per measured LF;
+       closetbuild prices Closet build-out labor per measured closet length. Only an UNMEASURED closet
+       raises a check, and the reason is now true. */
+    if(f.closetbuild){A('closetbuild',1);T.closetrooms.push(nm);A('closetbuildlf',n(f.closetlen));if(!(n(f.closetlen)>0)){T.notes.push(nm+': full closet build-out selected but the closet length is not entered');T.closetbuildneed=(T.closetbuildneed||0)+1}}
+    if(f.closet==='replace'){A('closetshelf',n(f.closetlf));if(!(n(f.closetlf)>0)){T.notes.push(nm+': closet shelving replacement is selected but the shelf linear feet are not entered');T.closetshelfneed=(T.closetshelfneed||0)+1}}
     /* cabinets (kitchen, or bathroom additional cabinets) */
     if((r.type==='kitchen'&&f.cab==='replace')||(r.type==='bath'&&f.bcab==='replace')){
       var ctot=cabTotal(f);
@@ -1050,7 +1057,9 @@ function totals(){
          library carries only per-door / per-drawer refinishing carriers, so raise a CHECK. */
       if(f.cab==='paint'&&f.cabboxes==='yes'){T.notes.push(nm+': cabinet boxes are to be painted but the library carries no box-painting carrier');T.cabboxesneed=(T.cabboxesneed||0)+1}
       if(f.hw==='new'&&f.hwref) A('hwref',1);
-      else if(f.hw==='new'){A('pulls',n(f.hwpulls));A('knobs',n(f.hwknobs))}
+      /* FIX (Phil, coverage round 2) - B-05 sibling: hw='new' with no pull/knob count priced nothing
+         and raised no check. Flag it so the takeoff raises a true COUNT NEEDED check. */
+      else if(f.hw==='new'){A('pulls',n(f.hwpulls));A('knobs',n(f.hwknobs));if(!(n(f.hwpulls)>0)&&!(n(f.hwknobs)>0)){T.notes.push(nm+': new cabinet hardware is selected but no pull or knob count is entered');T.hwneed=(T.hwneed||0)+1}}
       if(f.ct==='replace'){
         var cs=rowsSF(f.ctrows),jm=f.ctmat==='Quartz'&&f.ctjumbo==='yes';
         T.ct.push({nm:nm,mat:f.ctmat||'',lvl:f.ctlvl||'',jumbo:jm,sf:cs});
@@ -1068,6 +1077,10 @@ function totals(){
       if(f.faucetnew==='yes'){A('kfaucet',1)}
       if(f.disp==='yes') A('disp',1);
       if(f.hood==='new') A('hood',1);
+      /* FIX (Phil, coverage round 2) - B-11: the Microwave checkbox under a new range hood was silent.
+         B-10: "Appliances being replaced" is free text -> flag it so it is never silent. */
+      if(f.hood==='new'&&f.hoodmw){A('mwallow',1);A('mwin',1)}
+      if(f.appl&&String(f.appl).trim()){A('applcheck',1);T.appltext=(T.appltext?T.appltext+'; ':'')+String(f.appl).trim();T.notes.push(nm+': appliances being replaced ('+String(f.appl).trim()+') are free text, so pick the matching allowance items or the price stays out')}
       if(f.ucl==='yes'){A('ucl',1);A('uclruns',n(f.uclruns));A('uclfix',n(f.uclfix));if(f.uclceil) A('uclceil',1)}
     }
     if(r.type==='bath'){
@@ -1156,6 +1169,9 @@ function totals(){
     var stp=(f.drstops===undefined||f.drstops==='')?ds.swing:n(f.drstops);
     if(stp){var sk=f.drstoptype||'Baseboard';T.stops[sk]=(T.stops[sk]||0)+stp}
     A('hinges',(f.drhinges===undefined||f.drhinges==='')?ds.slab:n(f.drhinges));
+    /* FIX (Phil, coverage round 2) - B-06 sibling: a door COUNT with no door rows prices nothing (the
+       window equivalent already raises a check). Flag it so the takeoff raises a true DOOR ROWS NEEDED. */
+    if(n(f.dr)>0&&!(f.drrows||[]).some(function(x){return x.act==='Replace'})){T.notes.push(nm+': door count entered but no door rows with an action, so no door install prices');T.drrowneed=(T.drrowneed||0)+1}
     if(f.drcase==='yes'){var ce=n(f.drcasest)||caseEst(f);A('casing',ce);if(!n(f.drcasest)) A('casingEst',ce);if(!ce){T.notes.push(nm+': door casing selected but no door rows with an action, so the casing price stays out');T.casingneed=(T.casingneed||0)+1}}
     /* add-on rooms: exterior, AC, landscaping, driveway */
     if(r.type==='addon-exterior'){
@@ -1295,11 +1311,16 @@ function computeTakeoff(){
     put('Cabinets','cabinet_toe_kick_count','Toe Kick (stick)',t('cbtoe'),'count');
     put('Cabinets','quarter_round_lf','Quarter Round (stick) (Cabinets)',t('cbqr'),'lf');
     put('Cabinets','cabinet_filler_count','Filler Trim',t('cbfill'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('pulls'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('pulls'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('knobs'),'count');
-    put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('knobs'),'count');
   }
+  /* FIX (Phil, coverage round 2) - B-05: the pulls/knobs hardware puts used to sit INSIDE if(anyCab)
+     (cab==='replace'), so new hardware on KEPT or PAINTED cabinets was silent. The hardware question is
+     always shown, so they move OUT (same pattern as the cabinet-paint fix below). T.pulls/T.knobs are set
+     by totals() whenever hw='new', for any cabinet action. */
+  put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('pulls'),'count');
+  put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('pulls'),'count');
+  put('Cabinets','cabinet_hardware_count','Cabinet Hardware',t('knobs'),'count');
+  put('Cabinets','cabinet_hardware_count','Cabinet Hardware Installation',t('knobs'),'count');
+  if(t('hwneed')>0) chk('Cabinets','Cabinet hardware - COUNT NEEDED','new cabinet hardware is selected but no pull or knob count is entered, so the hardware price stays out','count');
   /* FIX 1 (Phil 07) - kitchen cabinet PAINT (doors/drawers) is NOT gated on new cabinets. These two
      puts used to sit inside if(anyCab), which is gated on cab==='replace', so a kitchen set to
      `Cabinets: Paint` with doors/drawers counted produced NO line and NO check (~$135.71/door). */
@@ -1465,7 +1486,10 @@ function computeTakeoff(){
   if(stairScope) put('Stairs','stair_step_count','Stair \u2014 New Interior Tread & Riser (per step)',n(H.stairs),'count');
   if(n(H.stairs)>0&&(H.stairrail==='one'||H.stairrail==='both'))
     chk('Stairs','Handrail - CUSTOM PRICE NEEDED (no handrail carrier)','handrail replacement selected ('+(H.stairrail==='both'?'both sides':'one side')+') - the library carries no handrail item',n(H.raillf)?'lf':'');
-  if(!stairScope&&(H.stairfl==='carpet'||H.stairfl==='lvp'||H.stairrail==='one'||H.stairrail==='both'))
+  /* FIX (Phil, coverage round 2) - B-08: this check used `!stairScope`, but stairScope is false whenever
+     the stair floor is "leave as is" - so a MEASURED stair (12 steps) raised its own "no step count" check.
+     It now tests the count itself, so it fires only when the count is genuinely missing. */
+  if(!(n(H.stairs)>0)&&(H.stairfl==='carpet'||H.stairfl==='lvp'||H.stairrail==='one'||H.stairrail==='both'))
     chk('Stairs','Stairs - STEP COUNT NEEDED','stair work is selected but no step count is entered, so the stair price stays out','count');
 
   /* Baseboard: caulk and paint are inside the labor, never added */
@@ -1500,6 +1524,18 @@ function computeTakeoff(){
   put('Doors','door_install_count','Install Closet Door (bifold or sliding)',instCl,'count');
   put('Doors','door_casing_lf','Door Casing Trim — 8 ft Stick',t('casing'),'count');
   put('Doors','garage_door_count','Garage Door Installation (overhead, per door)',t('ohgarage'),'count');
+  /* FIX (Phil, coverage round 2) - B-04: door hardware was display-only. A "Hardware only" door now prices
+     the hardware-only install carrier; hardware SUPPLY (the door set) prices on every door getting new
+     hardware (Replace OR Hardware only), except hw='None'. All are live catalogue carriers. */
+  put('Doors','door_hardware_install_count','Door Hardware Install (hardware-only replacement)',t('hwonly'),'count');
+  var DHWITEM={'Passage':'Door Hardware \u2014 Passage (non-locking)','Privacy (lockable)':'Door Hardware \u2014 Privacy (lockable)','Exterior handle + deadbolt':'Door Hardware \u2014 Exterior Handle + Deadbolt'};
+  Object.keys(DHWITEM).forEach(function(h){put('Doors','door_hardware_count',DHWITEM[h],T.dhw[h]||0,'count')});
+  /* FIX (Phil, coverage round 2) - B-06: hinges, door stops and a bare door count were display-only. The
+     hinges and stops now price their live carriers; a door count with no door rows raises a true check. */
+  put('Doors','door_hinge_count','Door Hinges \u2014 Matte Black (set of 3)',t('hinges'),'count');
+  put('Doors','door_stop_count','Door Stop (baseboard)',T.stops.Baseboard||0,'count');
+  put('Doors','door_stop_count','Door Stop (hinge-mounted)',T.stops['Hinge-mounted']||0,'count');
+  if(t('drrowneed')>0) chk('Doors','Doors - DOOR ROWS NEEDED','a door count is entered but no door rows have an action, so no door install prices - add the door rows','count');
 
   /* Windows */
   add('Windows',[
@@ -1584,8 +1620,15 @@ function computeTakeoff(){
   /* FIX 1 - beams were display-only (an `add` with no `put`), so a selected beam priced at nothing
      and left no check. The catalogue carries a per-LF beam carrier; a beam scope with no length
      raises a CHECK. */
-  var beamLF=t('beamclean')+t('beamstain')+t('beamnew');
-  if(beamLF>0) put('Beams and closets','framing_lf','Structural Beam / Header Install (per LF)',beamLF,'lf');
+  /* FIX (Phil, coverage round 2) - B-09: clean / restain / false-beam were ALL billed as a STRUCTURAL
+     Beam / Header Install at $78.57/LF, so 12 LF of "clean up only" billed $942.84 for work that is not
+     happening. The only beam carrier is a structural header install, which fits none of these scopes, so
+     each now raises a TRUE check instead of a wrong line. (The $78.57 = $55.00/0.70 price on that carrier
+     is correct for actual structural work and is unchanged - it is simply not applicable from this form.) */
+  if(t('beamclean')+t('beamstain')>0)
+    chk('Beams and closets','Beam refinish (clean / restain) - CUSTOM PRICE NEEDED','cleaning or restaining an existing beam is refinishing work; the only beam carrier is a structural header install, so get a refinish price',(t('beamclean')+t('beamstain'))?'lf':'');
+  if(t('beamnew')>0)
+    chk('Beams and closets','False beam - CUSTOM PRICE NEEDED','a decorative false beam is not a structural header; the only beam carrier is a structural header install, so get a price','lf');
   if(t('beamneed')>0) chk('Beams and closets','Beams - LINEAR FEET NEEDED','a beam scope is selected but its length was not entered, so the beam price stays out','lf');
 
   /* Showers */
@@ -1647,6 +1690,15 @@ function computeTakeoff(){
   put('Kitchen plumbing and appliances','disposal_count','Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','disposal_count','Install Garbage Disposal',t('disp'),'count');
   put('Kitchen plumbing and appliances','range_hood_count','Install Range Hood',t('hood'),'count');
+  /* FIX (Phil, coverage round 2) - B-11: the Microwave checkbox under a new range hood was silent. It is a
+     structured choice (an over-the-range microwave), so it now prices its live carriers: the allowance and
+     the install. */
+  put('Kitchen plumbing and appliances','microwave_allowance_count','Over-the-Range Microwave Allowance',t('mwallow'),'count');
+  put('Kitchen plumbing and appliances','appliance_count','Install Over-the-Range Microwave',t('mwin'),'count');
+  /* FIX (Phil, coverage round 2) - B-10: "Appliances being replaced" is FREE TEXT, so it cannot be priced
+     without inventing which appliance and what it costs. It now raises a visible CHECK naming exactly what
+     was listed (never silent, never a guessed allowance) - the same rule as every other unmeasured scope. */
+  if(t('applcheck')>0) chk('Kitchen plumbing and appliances','Appliances being replaced - PRICE NEEDED','the walkthrough lists appliances to replace: '+(T.appltext||'')+' - pick the matching allowance items (Dishwasher / Refrigerator / Range Allowance, plus the installs) to price them','count');
   add('Lights and electrical',[
     ['4-inch can lights',q(t('cans4'))],['6-inch can lights',q(t('cans6'))],['Can lights, size not set',q(t('cansU'))],['Extra can lights (hallways etc.)',q(n(H.cansextra))],['Total can lights',q(T.cans+n(H.cansextra))],
     ['Other fixtures',q(t('fix'))],['Ceiling fans',q(t('fans'))],['Outlets (device count)',est(t('outl'),t('outlEst'))+(t('outl')>0?' = '+ceil(t('outl')/10)+' x 10-pack':''),],['Switches (device count)',est(t('sw'),t('swEst'))+(t('sw')>0?' = '+ceil(t('sw')/10)+' x 10-pack':''),],['New circuits',q(t('ckt'))]
@@ -1925,7 +1977,14 @@ function computeTakeoff(){
   if(bsNeed) chk('Backsplash','Backsplash - SQUARE FOOTAGE NEEDS TO BE CALCULATED','backsplash length and height not entered, so the backsplash price stays at 0','sf');
   if(oth.indexOf('insul')>=0) chk('Custom pricing needed','Insulation - CUSTOM PRICE NEEDED (sub quote)','insulation is sub-quoted - no catalogue price','');
   if(J.rooms.some(function(r){return r.type==='addon-patio'})) chk('Custom pricing needed','Covered Patio / Structural Exterior - CUSTOM PRICE NEEDED (sub quote)','no patio carrier in the library','');
-  if(t('closetbuild')>0) chk('Beams and closets','Closet build-out - CUSTOM PRICE NEEDED (no catalogue item)','full closet build-out has no catalogue item yet - needs a price from Mason','');
+  /* FIX (Phil, coverage round 2) - B-07: the closet check LIED ("no catalogue item") while the live
+     catalogue carries priced closet items. closet=replace now prices Closet shelf & rod per measured LF
+     (12 LF = $308.52); closetbuild prices Closet build-out labor per measured closet length. Only an
+     UNMEASURED closet raises a check, and the reason is now true. */
+  put('Beams and closets','closet_shelf_lf','Closet shelf & rod (per LF)',t('closetshelf'),'lf');
+  if(t('closetshelfneed')>0) chk('Beams and closets','Closet shelving - LINEAR FEET NEEDED','closet shelving replacement is selected but the shelf linear feet are not entered, so the price stays out','lf');
+  put('Beams and closets','closet_buildout_lf','Closet build-out labor (per LF)',t('closetbuildlf'),'lf');
+  if(t('closetbuildneed')>0) chk('Beams and closets','Closet build-out - CLOSET LENGTH NEEDED','a full closet build-out is selected but the closet length is not entered, so the build-out price stays out','lf');
   J.rooms.filter(function(r){return r.type==='addon-roof'}).forEach(function(r){ if(!(n(r.f.sq)>0)) chk('Roof','Roof - SQUARES NEEDED','enter the roof squares (or the house square footage) or the roof stays at 0',''); });
   J.rooms.filter(function(r){return r.type==='addon-panel'}).forEach(function(r){ if(!r.f.pwork) chk('Main electrical panel','Main electrical panel - PICK THE KIND OF WORK','pick like-for-like / upgrade / meter-main or the panel stays at 0',''); });
   if((anyPaint||H.intscope==='whole')&&paintSF<=0) chk('Interior paint','Interior paint - MEASUREMENT NEEDED','enter the room sizes, or the home square footage on the Job tab, or the paint stays out','sf');
@@ -1951,10 +2010,8 @@ function computeTakeoff(){
   /* FIXES 3/4/5/6b (Phil 07) - the remaining silent within-room / count scopes. */
   if(t('cabwallprice')>0) chk('Cabinets','Cabinets - PRICE FROM LAYOUT NEEDED (measured by wall)','cabinets are measured by wall (linear run entered) but there is no per-wall cabinet carrier, so no cabinet line is priced - price from the cabinet layout / order','lf');
   if(t('cabcountneed')>0) chk('Cabinets','Cabinets - CABINET COUNTS NEEDED','cabinets are marked replace but not counted by type, so no cabinet line is priced - enter the counts or measure by wall','count');
-  if(t('closetshelfneed')>0) chk('Beams and closets','Closet shelving - CUSTOM PRICE NEEDED (no catalogue item)','closet shelving replacement is selected but the library carries no shelving carrier - get a price','lf');
   if(t('vantopmatneed')>0) chk('Bathroom vanities and fixtures','Vanity top - CUSTOM PRICE NEEDED (material not quartz/granite)','a vanity top is selected but its material is not quartz or granite, so no top price exists - get a custom price','');
   if(t('winrowneed')>0) chk('Windows','Windows - WINDOW DETAILS NEEDED','a window count is entered but no window rows have an action, so no window installation prices - add the window rows','count');
-
   /* FIX (Phil 08) - the remaining SILENT scopes Bob proved: each is selected but its measurement or
      row detail is missing, so it produced NO line AND NO check. Every one now raises a visible CHECK
      (the third outcome - neither - is the bug this whole pipeline exists to prevent). */
