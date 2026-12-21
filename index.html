@@ -1051,7 +1051,13 @@ function totals(){
        item, so raise a CHECK rather than leave it silent. */
     if(r.type==='bath'&&f.bcab==='paint'&&f.bcabhinge==='yes'){T.notes.push(nm+': soft-close hinges selected but the library carries no cabinet-hinge item');T.bcabhingeneed=(T.bcabhingeneed||0)+1}
     if(r.type==='kitchen'){
-      if(f.cab==='paint'){A('cdoors',n(f.cabdoors));A('cdraw',n(f.cabdrawers))}
+      if(f.cab==='paint'){A('cdoors',n(f.cabdoors));A('cdraw',n(f.cabdrawers));
+        /* FIX (Phil, coverage round 3) - B-12: cab='paint' with NO door/drawer count was the ONLY
+           kitchen cabinet option that produced neither a priced line nor a check (cab='replace'
+           raises CABINET COUNTS NEEDED; hw='new' raises the hardware COUNT NEEDED). Refinishing is
+           per-door / per-drawer-front, so with no count it is unmeasurable: raise a CHECK instead of
+           silently pricing nothing. Never invent a quantity. */
+        if(!(n(f.cabdoors)>0)&&!(n(f.cabdrawers)>0)){T.notes.push(nm+': cabinets are marked to paint but no door or drawer-front count is entered');T.cabpaintneed=(T.cabpaintneed||0)+1}}
       /* FIX 2 (Phil 09) - `cabboxes` (paint the boxes too?) had NO takeoff reference: cab=paint and
          cab=paint+cabboxes=yes produced identical output, so the boxes were painted FOR FREE. The
          library carries only per-door / per-drawer refinishing carriers, so raise a CHECK. */
@@ -1326,6 +1332,10 @@ function computeTakeoff(){
      `Cabinets: Paint` with doors/drawers counted produced NO line and NO check (~$135.71/door). */
   put('Cabinets','cabinet_door_count','Cabinet Refinishing / Painting (per door)',t('cdoors'),'count');
   put('Cabinets','cabinet_drawer_count','Cabinet Refinishing / Painting (per drawer front)',t('cdraw'),'count');
+  /* FIX (Phil, coverage round 3) - B-12: the direct analog of the B-05 hardware check. A kitchen
+     cabinet action of `Paint` with no door/drawer count is unmeasurable, so it must CHECK (a $0
+     budget-only line), never fall silent. */
+  if(t('cabpaintneed')>0) chk('Cabinets','Cabinet doors/drawers to paint - COUNT NEEDED','cabinets are marked to paint but no door or drawer-front count is entered, so the refinishing price stays out - enter the counts or set the cabinets to Leave as is','count');
   /* Under-cabinet lighting is NOT gated on new cabinets: a kitchen with ucl=yes but cabinets left
      in place still gets the fixture + wire-drop lines (FIX 3.5). */
   put('Cabinets','under_cabinet_light_count','Under-Cabinet Light Fixture',t('uclfix'),'count');
