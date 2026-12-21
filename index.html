@@ -1340,6 +1340,11 @@ function computeTakeoff(){
      in place still gets the fixture + wire-drop lines (FIX 3.5). */
   put('Cabinets','under_cabinet_light_count','Under-Cabinet Light Fixture',t('uclfix'),'count');
   put('Cabinets','under_cabinet_light_count','Under-Cabinet Lighting Wire Drop',t('uclruns'),'count');
+  /* FIX (Phil, wk-wt-122wire) - standing rule from the Dancy St quote: whenever under-cabinet
+     lighting OR wire drops are picked, add one 100 ft roll of 12/2 wire. The catalogue carries
+     `12/2 NM-B Romex w/ Ground, 100 ft — Southwire SIMpull` (★ Wire, Takeoff Source
+     wire_122_100); one roll per job. */
+  if(t('ucl')>0||t('uclruns')>0) put('Electrical','wire_122_100','12/2 NM-B Romex w/ Ground, 100 ft — Southwire SIMpull',1,'count');
   /* Islands: the island base cabinets, install and wrap are separate catalogue items */
   J.rooms.filter(function(r){return r.type==='kitchen'&&r.f.island==='yes'}).forEach(function(r){
     var f=r.f,sec=ceil((n(f.islL)||0)/30),wrap=2*(n(f.islL)+n(f.islW))*36/144;
@@ -1564,10 +1569,9 @@ function computeTakeoff(){
   var sh=t('dwsheets'),retex=t('popsf')+t('dwretex');
   add('Drywall',[
     ['Patch / repair units ($250 each)',q(t('dwpatch'))],['Texture patches ($150 each)',q(t('dwtex'))],
-    ['Framing — WALL COUNT (the priced quantity)',t('frareas')>0?fmt(t('frareas'),0)+' wall(s) x Framing Labor — Small Wall or Pantry (per wall)':''],
-    ['Framing — run length (NOT the priced quantity)',t('frlf')?fmt(t('frlf'))+' lin ft across '+fmt(t('frareas'),0)+' area(s)':''],
+    ['Framing — RUN LENGTH (the priced quantity)',t('frlf')?fmt(t('frlf'))+' lin ft across '+fmt(t('frareas'),0)+' area(s) x Interior Wall Framing (per LF)':''],
     ['Studs, 16 in on center',q(t('frstuds'))],['Plate lumber (bottom + double top)',t('frplates')?fmt(t('frplates'),0)+' lin ft':''],
-    ['Framing group',t('frareas')>0?'Framing — Small Walls (per wall), priced by the wall count':''],
+    ['Framing group',t('frareas')>0?'★ Framing & Structure — Interior Wall Framing, priced by the measured linear feet':''],
     ['New sheetrock sheets (hang, tape, float, texture)',q(sh)],
     ['Sheet materials',sh>0?'tape '+ceil(sh/15)+', mud '+ceil(sh/10)+', screws '+ceil(sh/30)+', texture '+ceil(sh/12)+', primer '+ceil(sh/45):''],
     ['Scrape and retexture',retex>0?fmt(retex,0)+' sq ft'+(t('popsf')>0?' (popcorn ceilings '+fmt(t('popsf'),0)+')':''):'']
@@ -1576,7 +1580,14 @@ function computeTakeoff(){
   put('Drywall','texture_patch_units','Texture Patch',t('dwtex'),'count');
   put('Drywall','retexture_sf','Scrape & Retexture (labor + materials, per SF)',t('popsf')+t('dwretex'),'sf');
   put('Drywall','drywall_sheets','Drywall Hang, Tape, Float & Texture Labor (per sheet)',t('dwsheets'),'count');
-  put('Drywall','framing_wall_count','Framing Labor — Small Wall or Pantry (per wall)',t('frareas'),'count');
+  /* FIX (Phil, quoting-framing-group) - the walkthrough measures framing AREAS and the measured
+     quantity is the RUN LENGTH (frlf). The old single carrier was `Framing Labor — Small Wall or
+     Pantry (per wall)` priced by the COUNT of areas - wrong sizing for an addition measured in
+     linear feet, and it left studs/plates unpriceable. The run is now priced per LF against the
+     ★ Framing & Structure carrier `Interior Wall Framing — Labor & Materials (per LF)`
+     (market placeholder, Takeoff Source framing_labor_lf). The per-wall item stays in the
+     catalogue for a discrete pantry / small wall added by hand. */
+  put('Drywall','framing_labor_lf','Interior Wall Framing — Labor & Materials (per LF) (market placeholder)',t('frlf'),'lf');
 
   /* Interior paint */
   var paintSF,paintEst='';
@@ -1972,6 +1983,7 @@ function computeTakeoff(){
   if(t('ucl')>0){
     if(t('uclfix')>0) extras.push(['Under-Cabinet Light Fixture',fmt(t('uclfix'),0)+' fixture(s)']);
     if(t('uclruns')>0) extras.push(['Under-Cabinet Lighting Wire Drop',fmt(t('uclruns'),0)+' wire drop(s)']);
+    extras.push(['12/2 NM-B Romex w/ Ground, 100 ft — Southwire SIMpull','1 roll (100 ft)']);
   }
   if(t('plmv')>0) extras.push(['Relocate Plumbing (per fixture)','1 (per fixture - confirm the count)']);
   if(t('heater')>0){extras.push(['Water Heater 50-gal Gas','1']);extras.push(['Install Water Heater','1'])}
