@@ -652,6 +652,7 @@ function roomSecs(type){
   if(type==='addon-gutters') return [{title:'Gutters',fields:[
     F.seg('have','Is there currently gutters?',YN),
     F.num('lf','Linear feet',{unit:'lin ft'}),
+    SUB(F.num('remo','Linear feet of old gutter to remove',{unit:'lin ft',when:'have=yes',hint:'The existing gutter that comes off when the old gutters are replaced. Priced separately as Remove Old Gutters ($2.14/LF).'})),
     F.num('downspouts','Downspouts',{unit:'count'}),
     SUB(F.num('downspoutlf','Downspout run length',{unit:'lin ft',when:'downspouts',hint:'Total run length of the downspouts (a typical run is about 10 LF each). Priced per LF.'})),
     F.txt('color','Gutter color'),
@@ -660,6 +661,7 @@ function roomSecs(type){
   if(type==='addon-landscaping') return [{title:'Landscaping',fields:[
     F.seg('fence','Fence repair',YN),
     SUB(F.num('fencelf','Fence linear feet to replace',{unit:'lin ft',when:'fence=yes'})),
+    SUB(F.seg('fencrem','Is there an existing fence to remove?',YN,{when:'fence=yes'})),
     SUB(F.num('gates','Gates to replace',{unit:'count',when:'fence=yes'})),
     F.area('notes','General landscaping scope')
   ]}];
@@ -1709,14 +1711,30 @@ function computeTakeoff(){
       if(n(f.ly)>1) put('Roof','roof_squares','Additional Layer Tear-Off (per square)',n(f.sq)*(n(f.ly)-1),'count',true);
       put('Roof','roof_deck_sheets','Roof Decking Replacement (per sheet)',n(f.deck),'count',true);
     }
+    /* FIX (Phil, coverage round) - B-01: the form asks "Any leak spots? / How many" but the takeoff
+       emitted NEITHER a line NOR a check, and the catalogue carries no leak / flashing / roof-repair
+       carrier, so a reported leak was silently unpriced. It cannot be priced from a count, so it now
+       raises a visible $0 BUDGET-ONLY CHECK - the one outcome that is never acceptable is silence. */
+    if(f.leak==='yes') chk('Roof','Roof leak repair','leak spots reported require a roof leak / flashing repair price - the catalogue carries no leak / flashing carrier, so get a price from the roofer sub',n(f.leakn)?'count':'');
   });
   J.rooms.filter(function(r){return r.type==='addon-gutters'}).forEach(function(r){
-    var gs=n(r.f.downspouts),dslf=n(r.f.downspoutlf);
-    add(r.name||'Gutters',[['Gutters',q(n(r.f.lf),'lin ft')],['Downspouts',gs?(fmt(gs,0)+(dslf?', run '+fmt(dslf,0)+' lin ft':', run length NEEDED')):'']]);
+    var gs=n(r.f.downspouts),dslf=n(r.f.downspoutlf),rmlf=n(r.f.remo);
+    var gl=[['Gutters',q(n(r.f.lf),'lin ft')]];
+    if(r.f.have==='yes'&&rmlf>0) gl.push(['Remove old gutters',fmt(rmlf,0)+' lin ft']);
+    gl.push(['Downspouts',gs?(fmt(gs,0)+(dslf?', run '+fmt(dslf,0)+' lin ft':', run length NEEDED')):'']);
+    add(r.name||'Gutters',gl);
     put('Gutters','gutter_lf','5" Seamless Aluminum Gutter (installed)',n(r.f.lf),'lf',true);
     /* FIX 1 - gutters selected with no linear feet produced no line AND no check. Emit a CHECK
        naming the missing LF. */
     if(!(n(r.f.lf)>0)) chk('Gutters','Gutters - LINEAR FEET NEEDED','gutters selected but no linear feet entered, so the gutter price stays out','lf');
+    /* FIX (Phil, coverage round) - B-02: "Is there currently gutters? = yes" means the job REPLACES
+       existing gutters, so the old gutter must come off - the catalogue already carries the priced
+       carrier `Remove Old Gutters` ($2.14/LF, key gutter_lf). The form now asks for the removal linear
+       feet and prices them; a replacement with no removal LF raises a CHECK (never a guessed run). */
+    if(r.f.have==='yes'){
+      put('Gutters','gutter_lf','Remove Old Gutters',rmlf,'lf');
+      if(!(rmlf>0)) chk('Gutters','Gutter removal - LINEAR FEET NEEDED','the home already has gutters so the old gutter must come off, but the removal linear feet are not entered, so the removal price stays out','lf');
+    }
     /* FIX 1 (Phil 10) - the downspout COUNT produced NO line and NO check, so downspouts were FREE.
        The live carrier is priced per LF (3x4 Downspout (per LF, installed), key downspout_lf). The form
        collects a count and a run length; price the RUN LENGTH. A count with no run length raises a
@@ -1849,12 +1867,20 @@ function computeTakeoff(){
   /* Landscaping / fence */
   J.rooms.filter(function(r){return r.type==='addon-landscaping'&&r.f.fence==='yes'}).forEach(function(r){
     var f=r.f,L=[];
-    if(n(f.fencelf)){L.push(['6 ft privacy fence materials (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Fence installation labor (per LF)',fmt(n(f.fencelf),0)+' lin ft']);L.push(['Remove & haul old fence (per LF)',fmt(n(f.fencelf),0)+' lin ft'])}
+    if(n(f.fencelf)){
+      L.push(['6 ft privacy fence materials (per LF)',fmt(n(f.fencelf),0)+' lin ft']);
+      L.push(['Fence installation labor (per LF)',fmt(n(f.fencelf),0)+' lin ft']);
+      if(f.fencrem==='yes') L.push(['Remove & haul old fence (per LF)',fmt(n(f.fencelf),0)+' lin ft']);
+    }
     if(n(f.gates)) L.push(['Fence gates',fmt(n(f.gates),0)+' (materials + installation each)']);
     add(r.name||'Landscaping',L);
     put('Landscaping','fence_lf',"6' Privacy Fence Materials (per LF)",n(f.fencelf),'lf');
     put('Landscaping','fence_lf','Fence Installation Labor (per LF)',n(f.fencelf),'lf');
-    put('Landscaping','fence_lf','Remove & Haul Old Fence (per LF)',n(f.fencelf),'lf');
+    /* FIX (Phil, coverage round) - B-03: `Remove & Haul Old Fence (per LF)` used to be emitted
+       UNCONDITIONALLY whenever fence LF was entered, so a brand-new fence on a bare lot was billed the
+       full run of removal ($5.71/LF - $685 on a 120 LF job). The form now asks "is there an existing
+       fence to remove?"; the removal prices ONLY when the answer is yes. */
+    if(f.fencrem==='yes') put('Landscaping','fence_lf','Remove & Haul Old Fence (per LF)',n(f.fencelf),'lf');
     put('Landscaping','fence_gate_count','Fence Gate Materials',n(f.gates),'count');
     put('Landscaping','fence_gate_count','Fence Gate Installation',n(f.gates),'count');
     /* FIX 1 - fence selected with no linear feet produced no line AND no check. */
